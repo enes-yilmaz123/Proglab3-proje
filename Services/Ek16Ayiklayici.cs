@@ -20,6 +20,11 @@ namespace StajYonetimSistemi.Services
             bilgi.Telefon = iletisim[0].Trim();
             bilgi.Eposta = iletisim.Length > 1 ? iletisim[1].Trim() : "";
 
+            // öğretim yılı ve staj tarihleri doğrudan kendi hücrelerinde oldugu icin ayırmaya gerek yok
+            bilgi.OgretimYili = DegerAl(alanlar, "ÖĞRETİM YILI");
+            bilgi.StajBaslangic = DegerAl(alanlar, "Staj Başlama Tarihi");
+            bilgi.StajBitis = DegerAl(alanlar, "Staj Bitiş Tarihi");
+
             return bilgi; // doldurulmuş formu geri veriyoruz
         }
 

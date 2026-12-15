@@ -207,6 +207,12 @@ namespace StajYonetimSistemi.Controllers
                     { 
                         hataVar = true; 
                     }
+                    var ogretimSonuc = new OgretimYiliDogrulayici().Dogrula(bilgi.OgretimYili);
+                    rapor.Add("Öğretim yılı: " + (ogretimSonuc.Gecerli ? "geçerli" : ogretimSonuc.Mesaj));
+                    if (!ogretimSonuc.Gecerli)
+                    {
+                        hataVar = true;
+                    }
                     // belgedeki bilgiyi kayıtlı öğrencinin bilgisiyle karşılaştırıyoruz
                     var farklar = karsilastirici.Karsilastir(bilgi, ogrenci);
                     if (farklar.Count == 0)

@@ -9,5 +9,8 @@ namespace StajYonetimSistemi.Services
         public string OgrenciNo { get; set; } = "";
         public string Telefon { get; set; } = "";
         public string Eposta { get; set; } = "";
+        public string OgretimYili { get; set; } = ""; 
+        public string StajBaslangic { get; set; } = ""; 
+        public string StajBitis { get; set; } = ""; 
     }
 }
