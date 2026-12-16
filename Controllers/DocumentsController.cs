@@ -213,6 +213,13 @@ namespace StajYonetimSistemi.Controllers
                     {
                         hataVar = true;
                     }
+                    var teslimSonuc = new TeslimTarihiDogrulayici(DateTime.Today).Dogrula(bilgi.StajBaslangic);
+                    // DateTime.Today bugünün tarihi teslim günü sayıyoruz
+                    rapor.Add("Teslim tarihi: " + (teslimSonuc.Gecerli ? "geçerli" : teslimSonuc.Mesaj + " (" + teslimSonuc.Uyari + ")"));
+                    if (!teslimSonuc.Gecerli)
+                    {
+                        hataVar = true;
+                    }
                     // belgedeki bilgiyi kayıtlı öğrencinin bilgisiyle karşılaştırıyoruz
                     var farklar = karsilastirici.Karsilastir(bilgi, ogrenci);
                     if (farklar.Count == 0)
