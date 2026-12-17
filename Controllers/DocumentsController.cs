@@ -159,11 +159,11 @@ namespace StajYonetimSistemi.Controllers
             bool okundu = false; // belge başarıyla okunabildi mi
             bool hataVar = false; // kontrollerden en az biri hata verdi mi
 
-            if (uzanti == ".docx")
+            if (uzanti == ".docx" || uzanti == ".pdf")
             {
                 try
                 {
-                    BelgeOkuyucu okuyucu = new DocxOkuyucu(); // türü BelgeOkuyucu ama içinde DocxOkuyucu var çok biçimlilik sağlıyor
+                    BelgeOkuyucu okuyucu = uzanti == ".pdf" ? new PdfOkuyucu() : new DocxOkuyucu(); // türü BelgeOkuyucu ama içinde dosyaya göre PdfOkuyucu ya da DocxOkuyucu var çok biçimlilik sağlıyor
                     var alanlar = okuyucu.Oku(Path.Combine(uploadsKlasoru, kaydedilenAd));
                     var bilgi = ayiklayici.Ayikla(alanlar);
 
