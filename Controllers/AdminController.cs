@@ -12,11 +12,13 @@ namespace StajYonetimSistemi.Controllers
     {
         private readonly StajDbContext _context; // veri tabanına erişim için
         private readonly VeriSetiAktarici _aktarici; // csv veri setini okuyup öğrencileri kaydeden servis
-        public AdminController(StajDbContext context, VeriSetiAktarici aktarici) // program cs deki kuralları controlerı oluturuken atııyor
+        private readonly Ek17Uretici _ek17Uretici; // Ek-17 Word belgesini üreten servis
+        public AdminController(StajDbContext context, VeriSetiAktarici aktarici, Ek17Uretici ek17Uretici) // program cs deki kurallara göre controller oluşturulurken otomatik doldurulur
         {
             _context = context;
             _aktarici = aktarici;
-        }        
+            _ek17Uretici = ek17Uretici;
+        }    
         public IActionResult Index()
         {
             var ozet = new AdminOzetViewModel // tablodaki sutun sayılarını çeker tek tek öğrencileri çekip saymaz
@@ -140,6 +142,45 @@ namespace StajYonetimSistemi.Controllers
             _context.SaveChanges(); // veri tabanından gerçekten siler
 
             return RedirectToAction("Basvurular"); // listeye geri dön
+        }
+
+        // tamamlanan bir belgenin sahibi için Ek-17 Word belgesi üretip indirtir
+        [HttpGet] // veri değiştirmiyor sadece dosya veriyor o yüzden GET
+        public IActionResult Ek17(int id)
+        {
+            var belge = _context.Documents.FirstOrDefault(d => d.id == id); // belgeyi id ile bul
+            if (belge == null)
+            {
+                return NotFound(); // böyle bir belge yoksa 404 döndür
+            }
+
+            if (belge.Status != DocumentStatus.Tamamlandi)
+            {
+                return BadRequest("Ek-17 sadece Tamamlandı durumundaki belgeler için oluşturulur");
+            }
+
+            var ogrenci = _context.Students.FirstOrDefault(s => s.id == belge.StudentId); // belgenin sahibi olan öğrenciyi bul
+            if (ogrenci == null)
+            {
+                return NotFound();
+            }
+
+            // veri tabanındaki öğrenci bilgisini üreticinin anlayacağı taşıyıcı sınıfa dolduruyoruz
+            var bilgi = new Ek17Bilgi
+            {
+                AdSoyad = ogrenci.FirstName + " " + ogrenci.LastName,
+                OgrenciNo = ogrenci.StudentNumber,
+                TcKimlikNo = ogrenci.TcKimlikNo,
+                Uyruk = ogrenci.Uyruk,
+                DogumTarihi = ogrenci.DogumTarihi.ToString("dd.MM.yyyy"),
+                Adres = ogrenci.Address,
+                Bolum = ogrenci.Department,
+                Telefon = ogrenci.PhoneNumber,
+                Eposta = ogrenci.Email
+            };
+
+            byte[] dosya = _ek17Uretici.Uret(bilgi); // Word dosyasını bayt dizisi olarak üretir
+            return File(dosya, "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "Ek-17-" + ogrenci.StudentNumber + ".docx");
         }
     }
 }
