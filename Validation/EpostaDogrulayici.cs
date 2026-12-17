@@ -7,6 +7,11 @@ public class EpostaDogrulayici : Kural
     public override Sonuc Dogrula(string deger)
     // Kural'daki abstract Dogrula'yı override ile e-posta kuralıyla doldurur 
     {
+        if (string.IsNullOrWhiteSpace(deger)) // hiç yazılmamışsa ya da sadece boşluksa
+        {
+            return new Sonuc(false, "zorunlu alan, boş bırakılamaz");
+        }
+        
         if (deger.Contains(' ')) // boşluk varsa geçersiz
         {
             return new Sonuc(false, "boşluk içeremez");
