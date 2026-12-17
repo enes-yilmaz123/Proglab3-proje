@@ -24,6 +24,7 @@ namespace StajYonetimSistemi.Services
             bilgi.OgretimYili = DegerAl(alanlar, "ÖĞRETİM YILI");
             bilgi.StajBaslangic = DegerAl(alanlar, "Staj Başlama Tarihi");
             bilgi.StajBitis = DegerAl(alanlar, "Staj Bitiş Tarihi");
+            bilgi.Adres = DegerAl(alanlar, "İKAMETGAH ADRESİ");
 
             return bilgi; // doldurulmuş formu geri veriyoruz
         }

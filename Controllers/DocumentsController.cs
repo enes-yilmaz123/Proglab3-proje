@@ -220,6 +220,12 @@ namespace StajYonetimSistemi.Controllers
                     {
                         hataVar = true;
                     }
+                    var adresSonuc = new AdresDogrulayici().Dogrula(bilgi.Adres);
+                    rapor.Add("Adres: " + (adresSonuc.Gecerli ? "geçerli" : adresSonuc.Mesaj));
+                    if (!adresSonuc.Gecerli)
+                    {
+                        hataVar = true;
+                    }
                     // belgedeki bilgiyi kayıtlı öğrencinin bilgisiyle karşılaştırıyoruz
                     var farklar = karsilastirici.Karsilastir(bilgi, ogrenci);
                     if (farklar.Count == 0)
