@@ -1,7 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
-    <TargetFramework>net9.0</TargetFramework>
+    <!-- Windows ta resim okuma (OCR) için Windows sürümü Mac ve Linux ta normal net9.0 -->
+    <OcrDestegi Condition="'$(OcrDestegi)' == '' And $([MSBuild]::IsOSPlatform('Windows'))">true</OcrDestegi>
+    <TargetFramework Condition="'$(OcrDestegi)' == 'true'">net9.0-windows10.0.19041.0</TargetFramework>
+    <TargetFramework Condition="'$(OcrDestegi)' != 'true'">net9.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>

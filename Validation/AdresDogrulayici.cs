@@ -44,7 +44,7 @@ public class AdresDogrulayici : Kural
 
             if (enYakin == -1) // hiçbiri bulunamadıysa ya eksik ya da sırası yanlış
             {
-                return new Sonuc(false, ad + " eksik ya da sırası yanlış (sıra: Mahalle, Cadde/Sokak, Bina No, Daire No, İlçe/İl)");
+                return new Sonuc(false, ad + " eksik ya da sırası yanlış (sıra: Mahalle, Cadde/Sokak, Bina No, Daire No, İlçe/İl). Daire No'yu kısaltmadan 'Daire No: 3' biçiminde yazın");
             }
 
             konum = enYakin + bulunan.Length; // bir sonraki parçayı bu yazıdan sonra arayacağız

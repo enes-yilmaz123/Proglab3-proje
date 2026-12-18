@@ -158,13 +158,28 @@ namespace StajYonetimSistemi.Controllers
 
             bool okundu = false; // belge başarıyla okunabildi mi
             bool hataVar = false; // kontrollerden en az biri hata verdi mi
+            bool ocrKullanildi = false; // belge resimden OCR ile mi okundu OCR hata yapabilir
 
-            if (uzanti == ".docx" || uzanti == ".pdf")
+            if (uzanti == ".docx" || uzanti == ".pdf" || uzanti == ".jpg" || uzanti == ".jpeg" || uzanti == ".png")
             {
                 try
                 {
-                    BelgeOkuyucu okuyucu = uzanti == ".pdf" ? new PdfOkuyucu() : new DocxOkuyucu(); // türü BelgeOkuyucu ama içinde dosyaya göre PdfOkuyucu ya da DocxOkuyucu var çok biçimlilik sağlıyor
-                    var alanlar = okuyucu.Oku(Path.Combine(uploadsKlasoru, kaydedilenAd));
+                    string dosyaYolu = Path.Combine(uploadsKlasoru, kaydedilenAd);
+                    // türü BelgeOkuyucu ama içinde dosyaya göre Docx Pdf ya da Ocr okuyucu var çok biçimlilik sağlıyor
+                    BelgeOkuyucu okuyucu = uzanti == ".docx" ? new DocxOkuyucu() : (uzanti == ".pdf" ? new PdfOkuyucu() : new OcrOkuyucu());
+                    ocrKullanildi = okuyucu is OcrOkuyucu;
+                    Dictionary<string, string> alanlar;
+                    try
+                    {
+                        alanlar = okuyucu.Oku(dosyaYolu);
+                    }
+                    catch (InvalidOperationException) when (uzanti == ".pdf")
+                    {
+                        // pdf in içinde yazı yoksa taranmış resim olabilir OCR ile deniyoruz
+                        okuyucu = new OcrOkuyucu();
+                        ocrKullanildi = true;
+                        alanlar = okuyucu.Oku(dosyaYolu);
+                    }
                     var bilgi = ayiklayici.Ayikla(alanlar);
 
                     string uyruk = bilgi.Uyruk.Replace(".", "").Trim().ToUpper(new CultureInfo("tr-TR")); // uyruğu karşılaştırmaya için noktaları at boşlukları sil büyük harfe çevir 
@@ -227,7 +242,7 @@ namespace StajYonetimSistemi.Controllers
                         hataVar = true;
                     }
                     // belgedeki bilgiyi kayıtlı öğrencinin bilgisiyle karşılaştırıyoruz
-                    var farklar = karsilastirici.Karsilastir(bilgi, ogrenci);
+                    var farklar = karsilastirici.Karsilastir(bilgi, ogrenci, ocrKullanildi);
                     if (farklar.Count == 0)
                     {
                         rapor.Add("Kayıt karşılaştırması: geçerli"); // hiç fark yoksa bunu yazıyoruz
@@ -242,6 +257,11 @@ namespace StajYonetimSistemi.Controllers
                     }
                     okundu = true;
                 }
+                catch (InvalidOperationException ex)
+                {
+                    // bizim yazdığımız anlaşılır hata mesajı varsa (resim küçük OCR dili yok gibi) kullanıcıya gösteriyoruz
+                    rapor.Add("Belge okunamadı: " + ex.Message);
+                }
                 catch (Exception)
                 {
                     // bozuk ya da beklenmeyen bir docx gelirse site çökmesin
@@ -251,6 +271,12 @@ namespace StajYonetimSistemi.Controllers
             else
             {
                 rapor.Add("Bu formatta otomatik okuma henüz desteklenmiyor");
+            }
+            // OCR ile okunan belgede hata çıktıysa bu OCR in yanlış okumasından olabilir bu yüzden otomatik reddetmiyoruz yetkili baksın
+            if (okundu && hataVar && ocrKullanildi)
+            {
+                rapor.Add("Belge resimden okundu, okuma hatası olabilir yetkili elle kontrol edecek");
+                okundu = false;
             }
             // kontrol sonucuna göre belgenin durumunu belirliyoruz
             if (!okundu)
