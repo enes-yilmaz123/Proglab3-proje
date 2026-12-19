@@ -63,7 +63,10 @@ namespace StajYonetimSistemi.Controllers
                 if (!string.IsNullOrWhiteSpace(arama))
                 {
                     string aranan = arama.Trim(); // başındaki ve sonundaki boşlukları siler
-                    if (!adSoyad.Contains(aranan) && !ogrenci.StudentNumber.Contains(aranan)) //ad soyad veya numara uyuşuyormu diye test eder
+                    var tr = new System.Globalization.CultureInfo("tr-TR"); // Türkçe harf kurallarıyla (İ-i, I-ı) karşılaştırmak için
+                    // IndexOf aranan yazıyı bulamazsa -1 döner, büyük küçük harf farkına bakmaz
+                    if (tr.CompareInfo.IndexOf(adSoyad, aranan, System.Globalization.CompareOptions.IgnoreCase) < 0
+                        && tr.CompareInfo.IndexOf(ogrenci.StudentNumber, aranan, System.Globalization.CompareOptions.IgnoreCase) < 0) //ad soyad veya numara uyuşuyormu diye test eder
                     {
                         continue;
                     }
@@ -220,6 +223,26 @@ namespace StajYonetimSistemi.Controllers
 
             TempData["Mesaj"] = "Yönetici hesabı oluşturuldu: " + email;
             return RedirectToAction("YeniAdmin"); // sayfa yenilenince tekrar oluşturmasın
+        }
+
+        // admin öğrencinin yüklediği belgeyi indirip inceleyebilir
+        [HttpGet]
+        public IActionResult BelgeIndir(int id)
+        {
+            var belge = _context.Documents.FirstOrDefault(d => d.id == id); // belgeyi id ile bul
+            if (belge == null)
+            {
+                return NotFound();
+            }
+
+            string tamYol = Path.Combine(_uploadsKlasoru, belge.StoredPath);
+            if (!System.IO.File.Exists(tamYol))
+            {
+                return NotFound(); // kayıt var ama dosya diskte yoksa 404
+            }
+
+            byte[] icerik = System.IO.File.ReadAllBytes(tamYol); // dosyayı bayt dizisi olarak okur
+            return File(icerik, "application/octet-stream", belge.OriginalFileName); // öğrencinin yüklediği özgün adla indirtir
         }
     }
 }
