@@ -13,11 +13,13 @@ namespace StajYonetimSistemi.Controllers
         private readonly StajDbContext _context; // veri tabanına erişim için
         private readonly VeriSetiAktarici _aktarici; // csv veri setini okuyup öğrencileri kaydeden servis
         private readonly Ek17Uretici _ek17Uretici; // Ek-17 Word belgesini üreten servis
-        public AdminController(StajDbContext context, VeriSetiAktarici aktarici, Ek17Uretici ek17Uretici) // program cs deki kurallara göre controller oluşturulurken otomatik doldurulur
+        private readonly PasswordService _sifreci; // şifreyi hashleyen servis
+        public AdminController(StajDbContext context, VeriSetiAktarici aktarici, Ek17Uretici ek17Uretici , PasswordService sifreci) // program cs deki kurallara göre controller oluşturulurken otomatik doldurulur
         {
             _context = context;
             _aktarici = aktarici;
             _ek17Uretici = ek17Uretici;
+            _sifreci = sifreci;
         }    
         public IActionResult Index()
         {
@@ -181,6 +183,34 @@ namespace StajYonetimSistemi.Controllers
 
             byte[] dosya = _ek17Uretici.Uret(bilgi); // Word dosyasını bayt dizisi olarak üretir
             return File(dosya, "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "Ek-17-" + ogrenci.StudentNumber + ".docx");
+        }
+        // giriş yapmış bir admin başka bir admin hesabı oluşturabilir
+        [HttpGet]
+        public IActionResult YeniAdmin()
+        {
+            return View(new AdminKurulumViewModel());
+        }
+
+        [HttpPost]
+        public IActionResult YeniAdmin(AdminKurulumViewModel formInfo)
+        {
+            if (!ModelState.IsValid)
+            {
+                return View(formInfo);
+            }
+
+            string email = formInfo.Email.Trim().ToLowerInvariant(); // e-postayı küçük harfe çevir
+            if (_context.Users.Any(u => u.Email == email))
+            {
+                ModelState.AddModelError("", "Bu e-posta ile zaten bir hesap var");
+                return View(formInfo);
+            }
+
+            _context.Admins.Add(new Admin { Email = email, Password = _sifreci.Hash(formInfo.Password) });
+            _context.SaveChanges();
+
+            TempData["Mesaj"] = "Yönetici hesabı oluşturuldu: " + email;
+            return RedirectToAction("YeniAdmin"); // sayfa yenilenince tekrar oluşturmasın
         }
     }
 }
