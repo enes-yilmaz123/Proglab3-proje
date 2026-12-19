@@ -122,4 +122,5 @@
 46. öğrenci için Google Form bağlantı sayfası yazıldı, geçersiz bağlantıda uyarı penceresi (modal) kendiliğinden açılıyor
 47. yükleme sayfasına staj başlangıç, bitiş tarihi ve haftalık gün seçimi eklendi
 48. başvurular sayfasına belge indirme, Ek-17 oluşturma (sadece Tamamlandı) ve Google Form gönderim sonucu mesajları eklendi
-49. menüye Yeni Yönetici, Kilitli Hesaplar ve Google Form bağlantıları eklendi
+49. menüye Yeni Yönetici, Kilitli Hesaplar ve Google Form bağlantıları eklendi  
+50. yükleme sayfasına mühendis sayısı alanı eklendi, sayı 5'in altındaysa mezun olunan bölümü soran uyarı kutusu kendiliğinden açılıyor
