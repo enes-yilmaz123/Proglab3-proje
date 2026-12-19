@@ -69,6 +69,47 @@
                         <button type="button" class="btn btn-outline-secondary btn-sm" id="dosyaKaldir">Kaldır</button>
                     </div>
  
+                    @* staj tarih aralığı ve haftalık günler: sunucu bu aralıktaki staj günlerini (resmi tatiller çıkarılarak) sayıp belgedekiyle karşılaştırır *@
+                    <fieldset class="mb-3">
+                        <legend class="h6">Staj tarihleri</legend>
+                        <div class="row g-3">
+                            <div class="col-sm-6">
+                                <label for="baslangic" class="form-label">Staj başlangıç tarihi</label>
+                                <input type="date" class="form-control" id="baslangic" name="baslangic" />
+                            </div>
+                            <div class="col-sm-6">
+                                <label for="bitis" class="form-label">Staj bitiş tarihi</label>
+                                <input type="date" class="form-control" id="bitis" name="bitis" />
+                            </div>
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="mb-4">
+                        <legend class="h6">Staj yapacağın günler</legend>
+                        <div class="d-flex flex-wrap gap-3">
+                            @{
+                                var gunler = new (string Deger, string Ad, bool Varsayilan)[]
+                                {
+                                    ("Monday", "Pazartesi", true),
+                                    ("Tuesday", "Salı", true),
+                                    ("Wednesday", "Çarşamba", true),
+                                    ("Thursday", "Perşembe", true),
+                                    ("Friday", "Cuma", true),
+                                    ("Saturday", "Cumartesi", false),
+                                    ("Sunday", "Pazar", false)
+                                };
+                            }
+                            @foreach (var gun in gunler)
+                            {
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="gunler" id="gun-@gun.Deger" value="@gun.Deger" checked="@gun.Varsayilan" />
+                                    <label class="form-check-label" for="gun-@gun.Deger">@gun.Ad</label>
+                                </div>
+                            }
+                        </div>
+                        <div class="form-text">Resmi tatiller hesaptan otomatik çıkarılır.</div>
+                    </fieldset>
+
                     <div class="alert alert-light border small mb-4" role="note">
                         <strong>Hatırlatma:</strong> İşveren bölümü (imza ve kaşe dahil) dolu, öğrenci ve staj danışmanı onay bölümleri boş olmalı.
                     </div>
