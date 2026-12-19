@@ -3,14 +3,16 @@
     ViewData["Title"] = "Erişim izni yok";
 }
 
+@* yetkisiz istek: controller 403 döner, kullanıcı buradan giriş sayfasına ya da ana sayfaya gider *@
 <div class="row justify-content-center">
     <div class="col-md-8 col-lg-6">
         <div class="card shadow-sm kimlik-karti belir">
             <div class="card-body p-4 text-center">
                 <h1 class="h3 mb-2">403 - Bu sayfaya erişim iznin yok</h1>
-                <p class="text-muted mb-4">Bu sayfayı görmek için farklı bir hesapla giriş yapman gerekebilir.</p>
-                <div class="d-flex justify-content-center gap-2">
-                    <a class="btn btn-primary" asp-controller="Home" asp-action="Index">Ana sayfaya dön</a>
+                <p class="text-muted mb-4">Bu sayfayı görmek için yetkili bir hesapla giriş yapman gerekiyor.</p>
+                <div class="d-flex flex-wrap justify-content-center gap-2">
+                    <a class="btn btn-primary" asp-controller="Auth" asp-action="Login">Giriş sayfasına git</a>
+                    <a class="btn btn-outline-secondary" asp-controller="Home" asp-action="Index">Ana sayfaya dön</a>
                 </div>
             </div>
         </div>
