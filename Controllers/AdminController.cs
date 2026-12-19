@@ -262,6 +262,41 @@ namespace StajYonetimSistemi.Controllers
             return File(icerik, "application/octet-stream", belge.OriginalFileName); // öğrencinin yüklediği özgün adla indirtir
         }
 
+        // kilitlenen hesapların listesi
+        [HttpGet]
+        public IActionResult KilitliHesaplar()
+        {
+            var hesaplar = _context.Users
+                .Where(u => u.IsLocked) // sadece kilitli olanlar
+                .Select(u => new KilitliHesapViewModel // şifre gibi bilgiler sayfaya gitmesin diye sadece gereken alanları alıyoruz
+                {
+                    Id = u.id,
+                    Email = u.Email,
+                    YanlisDenemeSayisi = u.FailAttempts
+                })
+                .ToList();
+
+            return View(hesaplar);
+        }
+
+        // seçilen hesabın kilidini açar ve yanlış deneme sayacını sıfırlar
+        [HttpPost]
+        public IActionResult KilitAc(int id)
+        {
+            var kullanici = _context.Users.FirstOrDefault(u => u.id == id);
+            if (kullanici == null)
+            {
+                return NotFound();
+            }
+
+            kullanici.IsLocked = false;
+            kullanici.FailAttempts = 0; // sayaç sıfırlanmazsa ilk yanlış denemede tekrar kilitlenir
+            _context.SaveChanges();
+
+            TempData["Mesaj"] = kullanici.Email + " hesabının kilidi açıldı";
+            return RedirectToAction("KilitliHesaplar");
+        }
+
         // öğrencinin bilgilerini Ek-17 ve Google Form için ortak taşıyıcı sınıfa doldurur
         private Ek17Bilgi BilgiHazirla(Student ogrenci)
         {
