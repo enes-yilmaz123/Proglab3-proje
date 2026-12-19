@@ -114,3 +114,12 @@
 38. boş liste satırlarına (Belgelerim, Başvurular, Öğrenci Listesi) küçük simge eklendi
 39. başvurular tablosunda telefonda yükleme tarihi sütunu gizleniyor, durum listesi ve Güncelle butonu alt alta diziliyor
 40. başvurular sayfasındaki kontrol sonucu işaretleri belge okuma yazımındaki değişikliğe uyarlandı, "belge okunamadı" satırı hata yerine bilgi işaretiyle görünüyor
+41. kontrol sonucunu hata, uyarı, bilgi ve geçerli diye gruplayan ortak bir rapor parçası (_KontrolRaporu) yazıldı, yükleme, Belgelerim ve Başvurular sayfaları aynı parçayı kullanıyor
+42. yükleme sonrası kutu (Başarılı, Uyarı, Bilgi) de bu parçanın içine alındı, böylece sınıflandırma kuralı tek yerde duruyor
+43. erişim izni yok sayfasına giriş sayfasına giden buton eklendi
+44. ilk yönetici kurulum sayfası (AdminKurulum) ve yönetici ekleme sayfası (YeniAdmin) yazıldı, şifre göster/gizle düğmeleri eklendi
+45. kilitli hesaplar sayfası yazıldı, yönetici kilidi tek tıkla açabiliyor
+46. öğrenci için Google Form bağlantı sayfası yazıldı, geçersiz bağlantıda uyarı penceresi (modal) kendiliğinden açılıyor
+47. yükleme sayfasına staj başlangıç, bitiş tarihi ve haftalık gün seçimi eklendi
+48. başvurular sayfasına belge indirme, Ek-17 oluşturma (sadece Tamamlandı) ve Google Form gönderim sonucu mesajları eklendi
+49. menüye Yeni Yönetici, Kilitli Hesaplar ve Google Form bağlantıları eklendi
