@@ -2,17 +2,7 @@
 @{
     ViewData["Title"] = "Belge Yükle";
 }
-
-@functions {
-    // rapor satırının başına işaret: geçerli ✓, bilgi ℹ, hata ✗ (renge ek olarak işaret ve yazı var)
-    static (string Isaret, string Sinif) Isaretle(string satir)
-    {
-        if (satir.EndsWith("geçerli")) { return ("✓", "text-success"); }
-        if (satir.Contains("okunamadı") || satir.Contains("desteklenmiyor")) { return ("ℹ", "text-muted"); }
-        return ("✗", "text-danger");
-    }
-}
-
+ 
 <div class="row justify-content-center">
     <div class="col-md-8 col-lg-7">
         <div class="card shadow-sm kimlik-karti belir">
@@ -22,57 +12,17 @@
                     <h1 class="h3 mb-1">Ek-16 Belgesi Yükle</h1>
                     <p class="text-muted mb-0">Staj başvuru formunu sisteme yükle.</p>
                 </div>
-
-                @* yükleme sonrası: önce sonuç kutusu, altında kontrol sonucu; her satırda renge ek olarak işaret ve yazı var *@
-                @if (TempData["Mesaj"] != null)
+ 
+                @* yükleme sonrası: sonuç kutusu ve gruplu kontrol sonucu ortak parçadan gelir (_KontrolRaporu) *@
+                @if (TempData["Mesaj"] is string mesaj)
                 {
                     var rapor = (TempData["Rapor"] as IEnumerable<string>)?.ToList() ?? new List<string>();
-                    bool hataVar = rapor.Any(r => !r.EndsWith("geçerli") && !r.Contains("okunamadı") && !r.Contains("desteklenmiyor"));
-
-                    @* kutu kontrol sonucuna göre değişir: hata varsa "Uyarı", otomatik kontrol yapılamadıysa "Bilgi", hepsi geçerliyse "Başarılı"; renge ek olarak yazı da var *@
-                    bool kontrolEdilemedi = rapor.Any(r => r.Contains("okunamadı") || r.Contains("desteklenmiyor"));
-
-                    @if (hataVar)
-                    {
-                        <div class="alert alert-warning" role="status">
-                            <strong>Uyarı:</strong> @TempData["Mesaj"], ama kontrollerde düzeltilecek yerler var. Aşağıdaki sonuca bak.
-                            <a class="alert-link" asp-controller="Documents" asp-action="Index">Belgelerim'e git</a>
-                        </div>
-                    }
-                    else if (kontrolEdilemedi)
-                    {
-                        <div class="alert alert-info" role="status">
-                            <strong>Bilgi:</strong> @TempData["Mesaj"], bu belge otomatik kontrol edilemedi, yönetici elle bakacak.
-                            <a class="alert-link" asp-controller="Documents" asp-action="Index">Belgelerim'e git</a>
-                        </div>
-                    }
-                    else
-                    {
-                        <div class="alert alert-success" role="status">
-                            <strong>Başarılı:</strong> @TempData["Mesaj"] ve bütün kontrolleri geçti.
-                            <a class="alert-link" asp-controller="Documents" asp-action="Index">Belgelerim'e git</a>
-                        </div>
-                    }
-
-                    @if (rapor.Any())
-                    {
-                        <div class="card mb-3">
-                            <div class="card-header fw-semibold">Kontrol sonucu</div>
-                            <ul class="list-group list-group-flush">
-                                @foreach (var satir in rapor)
-                                {
-                                    var isaret = Isaretle(satir);
-                                    <li class="list-group-item"><span class="@isaret.Sinif fw-bold me-2" aria-hidden="true">@isaret.Isaret</span>@satir</li>
-                                }
-                            </ul>
-                            @if (hataVar)
-                            {
-                                <div class="card-footer small text-muted">Hatalı alanı düzeltip belgeyi yeniden yükleyebilirsin.</div>
-                            }
-                        </div>
-                    }
+                    ViewData["UstKutu"] = mesaj;
+                    <div class="mb-3">
+                        <partial name="_KontrolRaporu" model="rapor" />
+                    </div>
                 }
-
+ 
                 @* controller'ın ModelState.AddModelError ile eklediği hatalar varsa "Hata" kutusunda göster *@
                 @if (!ViewData.ModelState.IsValid)
                 {
@@ -81,10 +31,10 @@
                         <div asp-validation-summary="ModelOnly"></div>
                     </div>
                 }
-
+ 
                 @* tarayıcıda anında çıkan hata (yanlış uzantı); sunucu yine de kontrol eder *@
                 <div id="istemciHata" class="alert alert-danger" role="alert" hidden></div>
-
+ 
                 @* method="post": butona basınca POST gönderir, enctype: dosya yüklemek için şart *@
                 <form method="post" enctype="multipart/form-data" id="yuklemeFormu">
                     <div class="yukleme-alani text-center mb-3" id="yuklemeAlani">
@@ -94,11 +44,11 @@
                         @* fareli cihazda "sürükle", telefonda "seç" yazısı görünür (kural site.css'te) *@
                         <p class="fw-semibold mb-1"><span class="yalniz-fare">Dosyayı buraya sürükle</span><span class="yalniz-dokunmatik">Belgeni telefonundan seç</span></p>
                         <p class="text-muted small mb-3 yalniz-fare">ya da bilgisayarından seç</p>
-
+ 
                         <label for="dosya" class="btn btn-outline-primary mb-0">Dosya seç</label>
                         @* name="dosya": controller'daki IFormFile dosya parametresiyle aynı olmalı; kutu gizli ama klavyeyle odaklanabilir *@
                         <input type="file" id="dosya" name="dosya" class="visually-hidden" accept=".doc,.docx,.pdf,.jpg,.jpeg,.png" />
-
+ 
                         @* kabul edilen biçimlerin hepsi burada görünür *@
                         <div class="mt-3 d-flex flex-wrap justify-content-center gap-1">
                             <span class="badge text-bg-light border">DOC</span>
@@ -109,7 +59,7 @@
                             <span class="badge text-bg-light border">PNG</span>
                         </div>
                     </div>
-
+ 
                     @* seçilen dosyanın kartı: dosya seçilince görünür, "Kaldır" ile geri alınır *@
                     <div class="secilen-dosya gap-3 mb-3" id="secilenKart" aria-live="polite" hidden>
                         <div class="flex-grow-1 text-truncate">
@@ -118,11 +68,11 @@
                         </div>
                         <button type="button" class="btn btn-outline-secondary btn-sm" id="dosyaKaldir">Kaldır</button>
                     </div>
-
+ 
                     <div class="alert alert-light border small mb-4" role="note">
                         <strong>Hatırlatma:</strong> İşveren bölümü (imza ve kaşe dahil) dolu, öğrenci ve staj danışmanı onay bölümleri boş olmalı.
                     </div>
-
+ 
                     <div class="d-flex justify-content-end gap-2">
                         <a class="btn btn-outline-secondary" asp-controller="Home" asp-action="Index">İptal</a>
                         <button type="submit" class="btn btn-primary" id="yukleDugmesi">Belgeyi yükle</button>
@@ -132,7 +82,7 @@
         </div>
     </div>
 </div>
-
+ 
 @section Scripts {
     <script>
         var form = document.getElementById("yuklemeFormu");
@@ -145,46 +95,46 @@
         var hata = document.getElementById("istemciHata");
         var dugme = document.getElementById("yukleDugmesi");
         var izinli = [".doc", ".docx", ".pdf", ".jpg", ".jpeg", ".png"];
-
+ 
         // 2048 bayt gibi bir sayıyı "2 KB" ya da "1,5 MB" yazısına çevirir
         function boyutYazisi(bayt) {
             if (bayt < 1048576) { return Math.max(1, Math.round(bayt / 1024)) + " KB"; }
             return (bayt / 1048576).toFixed(1).replace(".", ",") + " MB";
         }
-
+ 
         // seçilen dosyayı kontrol eder: uzantı uygunsa kartta gösterir, değilse hata verip butonu kilitler
         function dosyaKontrol() {
             hata.hidden = true;
             hata.textContent = "";
             kart.hidden = true;
             dugme.disabled = false;
-
+ 
             if (girdi.files.length === 0) { return; }
-
+ 
             var dosya = girdi.files[0];
             var nokta = dosya.name.lastIndexOf(".");
             var uzanti = nokta >= 0 ? dosya.name.substring(nokta).toLowerCase() : "";
-
+ 
             if (izinli.indexOf(uzanti) === -1) {
                 hata.textContent = "Hata: " + (uzanti === "" ? "Uzantısız dosyalar" : uzanti + " biçimi") + " desteklenmiyor. Kabul edilen: Word, PDF, JPEG ve PNG.";
                 hata.hidden = false;
                 dugme.disabled = true;
                 return;
             }
-
+ 
             kartAd.textContent = dosya.name;
             kartBoyut.textContent = boyutYazisi(dosya.size);
             kart.hidden = false;
         }
-
+ 
         girdi.addEventListener("change", dosyaKontrol);
-
+ 
         // "Kaldır": seçimi geri alır
         kaldir.addEventListener("click", function () {
             girdi.value = "";
             dosyaKontrol();
         });
-
+ 
         // sürükle-bırak: alanın üstüne gelince çerçeve yeşil olur, bırakılan ilk dosya kutuya yerleşir
         ["dragenter", "dragover"].forEach(function (olay) {
             alan.addEventListener(olay, function (e) {
@@ -206,7 +156,7 @@
                 dosyaKontrol();
             }
         });
-
+ 
         // anında geri bildirim: gönderilirken buton kilitlenir, dönen simge ve "Yükleniyor…" görünür
         form.addEventListener("submit", function () {
             dugme.disabled = true;
@@ -214,3 +164,4 @@
         });
     </script>
 }
+ 

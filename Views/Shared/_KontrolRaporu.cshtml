@@ -30,6 +30,32 @@
     var gecerliler = satirlar.Where(s => Tur(s) == "gecerli").ToList();
 }
 
+@* yükleme sonrası sonuç kutusu: sadece Upload sayfası ViewData["UstKutu"] ile mesaj gönderirse çıkar *@
+@if (ViewData["UstKutu"] is string ustMesaj)
+{
+    if (hatalar.Count > 0)
+    {
+        <div class="alert alert-warning" role="status">
+            <strong>Uyarı:</strong> @ustMesaj, ama kontrollerde düzeltilecek yerler var. Hatalı alanı düzeltip belgeyi yeniden yükleyebilirsin.
+            <a class="alert-link" asp-controller="Documents" asp-action="Index">Belgelerim'e git</a>
+        </div>
+    }
+    else if (bilgiler.Count > 0)
+    {
+        <div class="alert alert-info" role="status">
+            <strong>Bilgi:</strong> @ustMesaj, bu belge otomatik kontrol edilemedi, yönetici elle bakacak.
+            <a class="alert-link" asp-controller="Documents" asp-action="Index">Belgelerim'e git</a>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-success" role="status">
+            <strong>Başarılı:</strong> @ustMesaj ve bütün kontrolleri geçti.
+            <a class="alert-link" asp-controller="Documents" asp-action="Index">Belgelerim'e git</a>
+        </div>
+    }
+}
+
 @if (satirlar.Count == 0)
 {
     <span class="text-muted small">Rapor yok</span>
