@@ -1,0 +1,79 @@
+@model StajYonetimSistemi.ViewModels.AdminKurulumViewModel
+@{
+    ViewData["Title"] = "Yönetici Kurulumu";
+}
+
+@* sistemde hiç yönetici yokken açılan ilk kurulum sayfası; yönetici varsa controller 404 döner *@
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card shadow-sm kimlik-karti belir">
+            <div class="card-body p-4">
+                <div class="text-center mb-4">
+                    <img class="kimlik-logo mb-2" src="~/img/kou-logo.png" alt="" />
+                    <h1 class="h3 mb-1">Yönetici Kurulumu</h1>
+                    <p class="text-muted mb-0">Sistemin ilk yönetici hesabını oluştur.</p>
+                </div>
+
+                <div class="alert alert-light border small" role="note">
+                    <strong>Bilgi:</strong> Bu sayfa sadece bir kez açılır. İlk yönetici oluşturulduktan sonra yeni yöneticiler Yönetim Paneli'nden eklenir.
+                </div>
+
+                @* controller'ın eklediği genel hata (aynı e-posta ile hesap var) varsa "Hata" kutusunda göster *@
+                @if (ViewData.ModelState[string.Empty]?.Errors.Count > 0)
+                {
+                    <div class="alert alert-danger" role="alert">
+                        <strong>Hata:</strong>
+                        <div asp-validation-summary="ModelOnly"></div>
+                    </div>
+                }
+
+                <form asp-controller="Auth" asp-action="AdminKurulum" method="post">
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label">E-posta</label>
+                        <input asp-for="Email" class="form-control" autofocus autocomplete="username" />
+                        <span asp-validation-for="Email" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Password" class="form-label">Şifre</label>
+                        <div class="input-group">
+                            <input asp-for="Password" type="password" class="form-control" autocomplete="new-password" aria-describedby="sifreIpucu" />
+                            <button type="button" class="btn btn-outline-secondary sifre-goster" data-hedef="Password" aria-pressed="false">Göster</button>
+                        </div>
+                        <div id="sifreIpucu" class="form-text">En az 8 karakter, bir büyük harf, bir küçük harf ve bir rakam.</div>
+                        <span asp-validation-for="Password" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="ConfirmPassword" class="form-label">Şifre Tekrarı</label>
+                        <div class="input-group">
+                            <input asp-for="ConfirmPassword" type="password" class="form-control" autocomplete="new-password" />
+                            <button type="button" class="btn btn-outline-secondary sifre-goster" data-hedef="ConfirmPassword" aria-pressed="false">Göster</button>
+                        </div>
+                        <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
+                    </div>
+
+                    <div class="d-flex justify-content-end">
+                        <button type="submit" class="btn btn-primary">Yöneticiyi oluştur</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // şifre göster/gizle: kullanıcı yazdığını görebilsin (Register sayfasıyla aynı)
+        document.querySelectorAll(".sifre-goster").forEach(function (dugme) {
+            dugme.addEventListener("click", function () {
+                var alan = document.getElementById(dugme.dataset.hedef);
+                var gizli = alan.type === "password";
+                alan.type = gizli ? "text" : "password";
+                dugme.textContent = gizli ? "Gizle" : "Göster";
+                dugme.setAttribute("aria-pressed", gizli ? "true" : "false");
+            });
+        });
+    </script>
+}
