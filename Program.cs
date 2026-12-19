@@ -28,6 +28,9 @@ builder.Services.AddScoped<VeriSetiAktarici>();
 // Ek-17 Word belgesini üreten servis controller isterse bir tane oluşturup verir
 builder.Services.AddScoped<Ek17Uretici>();
 
+// Google Form'a bilgi gönderen servis, internete istek atabilmesi için HttpClient ile kaydedilir
+builder.Services.AddHttpClient<GoogleFormGonderici>();
+
 
 // admin sayfası yada öğrencilerin evrak yükleme sayfası gibi korumalı sayfalara girince buraya yönlendirilir
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
