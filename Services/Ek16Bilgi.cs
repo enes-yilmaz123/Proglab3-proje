@@ -13,5 +13,13 @@ namespace StajYonetimSistemi.Services
         public string OgretimYili { get; set; } = ""; 
         public string StajBaslangic { get; set; } = ""; 
         public string StajBitis { get; set; } = ""; 
+        public string OgrenciOnay { get; set; } = ""; 
+        public string DanismanOnay { get; set; } = "";
+        public string IsverenAd { get; set; } = "";
+        public string IsverenGorev { get; set; } = "";
+        public string IsverenEposta { get; set; } = "";
+        public string IsverenTelefon { get; set; } = "";
+        public string IsverenImza { get; set; } = ""; 
+        public bool OnayOkunamadi { get; set; } = false; // pdf de onay kutuları bulunamadıysa true olur
     }
 }

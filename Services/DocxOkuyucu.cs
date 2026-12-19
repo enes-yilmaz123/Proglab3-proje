@@ -21,7 +21,28 @@ namespace StajYonetimSistemi.Services
                     foreach (var satir in tablo.Elements<TableRow>()) // satırları sırasıyla geziyoruz
                     {
                         // hücrelerin yazılarını alıp baştaki ve sondaki boşlukları temizliyoruz trim ile
-                        var hucreler = satir.Elements<TableCell>().Select(h => h.InnerText.Trim()).ToList();
+                        // hücrede resim varsa (imza ya da kaşe resmi) yazının sonuna [RESİM] ekliyoruz böylece dolu sayılır
+                        var hucreler = satir.Elements<TableCell>().Select(h => (h.InnerText.Trim() + (h.Descendants<Drawing>().Any() ? " [RESİM]" : "")).Trim()).ToList();
+
+                        // gerçek Ek-16 şablonunda öğrenci ve danışman onayı tek satırda iki hücre olarak durur
+                        // sol hücre öğrenci sağ hücre danışman ikisinde de Tarih: ve İmza: yazar
+                        if (hucreler.Count == 2 && hucreler[0].Contains("Tarih") && hucreler[1].Contains("Tarih"))
+                        {
+                            alanlar["ÖĞRENCİ ONAY DEĞERİ"] = OnayYazisiniTemizle(hucreler[0]);
+                            alanlar["DANIŞMAN ONAY DEĞERİ"] = OnayYazisiniTemizle(hucreler[1]);
+                        }
+
+                        // İmza / Kaşe hücresi birleştirilmiş tek hücre ve başlığın yanında değer hücresi yok
+                        // bu yüzden başlık değer çifti olarak okunamaz hücrenin içindeki yazıya ve resme doğrudan bakıyoruz
+                        foreach (var hucre in satir.Elements<TableCell>())
+                        {
+                            string hucreYazisi = hucre.InnerText.Trim();
+                            if (hucreYazisi.StartsWith("İmza") && hucreYazisi.Contains("Kaşe"))
+                            {
+                                string imza = System.Text.RegularExpressions.Regex.Replace(hucreYazisi, @"İmza\s*/\s*Kaşe", "").Trim();
+                                alanlar["İmza / Kaşe"] = (imza + (hucre.Descendants<Drawing>().Any() ? " [RESİM]" : "")).Trim();
+                            }
+                        }
 
                         // hücreler başlık değer başlık değer sırasında olduğu için ikişer olarak tutuyoruz
                         for (int i = 0; i + 1 < hucreler.Count; i += 2)
@@ -40,6 +61,14 @@ namespace StajYonetimSistemi.Services
             }
 
             return alanlar;
+        }
+    
+        // onay hücresindeki hazır yazıları (Belge üzerindeki ... arz ederim, Adı: Soyadı: Tarih: İmza:) atıyoruz geriye elle yazılan kalır
+        private static string OnayYazisiniTemizle(string yazi)
+        {
+            yazi = System.Text.RegularExpressions.Regex.Replace(yazi, @"Belge.*?arz\s*ederim", "", System.Text.RegularExpressions.RegexOptions.Singleline | System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            yazi = System.Text.RegularExpressions.Regex.Replace(yazi, @"\b(Adı|Soyadı|Tarih|İmza)\b\s*:?", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            return yazi.Trim();
         }
     }
 }

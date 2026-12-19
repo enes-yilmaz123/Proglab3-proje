@@ -28,9 +28,17 @@ namespace StajYonetimSistemi.Services
             var alanlar = new Dictionary<string, string>(); // başlık ve değer çiftleri burada tutulur
 
             string metin;
+            var onay = new OnayBilgisi(); // imza kaşe ve onay kutularının içindekiler sayfa üzerindeki konumlarına bakılarak bulunur
             using (var pdf = PdfDocument.Open(dosyaYolu)) // pdf dosyasını açıyoruz using ile işi bitince kapanır
             {
                 metin = string.Join(" ", pdf.GetPages().Select(sayfa => sayfa.Text)); // bütün sayfaların yazısını tek yazıda birleştiriyoruz
+                foreach (var sayfa in pdf.GetPages())
+                {
+                    if (OnayAlaniniBul(sayfa, onay))
+                    {
+                        break; // işveren ve onay bölümünü bulduğumuz sayfada duruyoruz
+                    }
+                }
             }
 
             // aramayı boşluksuz yazıda yapıyoruz böylece NO/ UYRUĞU ile NO/UYRUĞU aynı sayılır
@@ -101,7 +109,136 @@ namespace StajYonetimSistemi.Services
                 alanlar[bulunanlar[i].Baslik] = metin.Substring(degerBaslangic, degerBitis - degerBaslangic).Trim();
             }
 
+            // konumdan bulduğumuz değerleri sözlüğe koyuyoruz bulunamadıysa eski düz yazı yöntemi kalır
+            if (onay.Bulundu)
+            {
+                alanlar["İmza / Kaşe"] = onay.IsverenImza;
+                alanlar["ÖĞRENCİ ONAY DEĞERİ"] = onay.Ogrenci;
+                alanlar["DANIŞMAN ONAY DEĞERİ"] = onay.Danisman;
+            }
+            else
+            {
+                alanlar["ONAY OKUNAMADI"] = "1"; // konumlar bulunamadıysa yanlış hata vermemek için elle kontrole bırakıyoruz
+            }
+
             return alanlar;
+        }
+            // konumdan bulunan değerleri taşımak için küçük sınıf
+        private class OnayBilgisi
+        {
+            public bool Bulundu = false;
+            public string IsverenImza = "";
+            public string Ogrenci = "";
+            public string Danisman = "";
+        }
+
+        // kelimeyi büyük harfe çevirip karşılaştırmaya hazırlıyoruz
+        private static string Buyuk(string yazi)
+        {
+            return yazi.ToUpper(new System.Globalization.CultureInfo("tr-TR"));
+        }
+
+        // sayfadaki İŞVEREN başlığı İmza / Kaşe yazısı ve ONAYI başlıklarının yerini bulup
+        // o alanların içine düşen yazı ve resimlere bakar logo gibi sayfa başındaki resimler bu alanların dışında kaldığı için karışmaz
+        private bool OnayAlaniniBul(UglyToad.PdfPig.Content.Page sayfa, OnayBilgisi onay)
+        {
+            var kelimeler = sayfa.GetWords().ToList();
+
+            // İŞVEREN başlığı sayfada yoksa bu sayfada Ek-16 işveren bölümü yok
+            var isveren = kelimeler.FirstOrDefault(k => Buyuk(k.Text).StartsWith("İŞVEREN"));
+            if (isveren == null)
+            {
+                return false;
+            }
+
+            // işverenin altındaki ilk ONAYI kelimesi öğrenci onay başlığıdır sayfada iki tane ONAYI var
+            var onayBasliklari = kelimeler.Where(k => Buyuk(k.Text).StartsWith("ONAYI") && k.BoundingBox.Top < isveren.BoundingBox.Bottom)
+                                          .OrderByDescending(k => k.BoundingBox.Top).ToList();
+            if (onayBasliklari.Count == 0)
+            {
+                return false;
+            }
+            double onayUst = onayBasliklari.Max(k => k.BoundingBox.Top);
+            double onayAlt = onayBasliklari.Min(k => k.BoundingBox.Bottom);
+
+            // İmza / Kaşe yazısının sol kenarını buluyoruz imza alanı o yazıdan sağa doğru uzanır
+            var kase = kelimeler.FirstOrDefault(k => Buyuk(k.Text).StartsWith("KAŞE") && k.BoundingBox.Top < isveren.BoundingBox.Bottom && k.BoundingBox.Bottom > onayUst);
+            if (kase == null)
+            {
+                return false;
+            }
+            // gerçek şablonda İmza / Kaşe kutusu sayfanın sağ yarısındadır alttaki alanlarla alt alta duruyorsa düzen farklıdır
+            // yanlış sonuç vermemek için bu belgeyi elle kontrole bırakıyoruz
+            if (kase.BoundingBox.Left < sayfa.Width * 0.4)
+            {
+                return false;
+            }
+            var imzaYazisi = kelimeler.Where(k => Buyuk(k.Text).StartsWith("İMZA") && Math.Abs(k.BoundingBox.Top - kase.BoundingBox.Top) < 3 && k.BoundingBox.Left < kase.BoundingBox.Left)
+                                      .OrderByDescending(k => k.BoundingBox.Left).FirstOrDefault();
+            double imzaSol = (imzaYazisi != null ? imzaYazisi.BoundingBox.Left : kase.BoundingBox.Left) - 5;
+
+            // ÖNEMLİ NOT yazısı onay kutularının bittiği yeri gösterir yoksa başlıktan 120 puan aşağıya bakıyoruz
+            var onemli = kelimeler.FirstOrDefault(k => Buyuk(k.Text).StartsWith("ÖNEMLİ") && k.BoundingBox.Top < onayAlt);
+            double onayTaban = onemli != null ? onemli.BoundingBox.Top : onayAlt - 120;
+
+            double ortaX = sayfa.Width * 0.517; // sol kutu öğrenci sağ kutu danışman
+
+            // işveren imza kutusu: İŞVEREN başlığının altı ile ONAYI başlığının üstü arası ve imza yazısından sağı
+            string imzaYazi = "";
+            foreach (var k in kelimeler)
+            {
+                double y = (k.BoundingBox.Top + k.BoundingBox.Bottom) / 2;
+                double x = (k.BoundingBox.Left + k.BoundingBox.Right) / 2;
+                if (x < imzaSol || y > isveren.BoundingBox.Bottom || y < onayUst)
+                {
+                    continue; // kutunun dışında
+                }
+                string t = Buyuk(k.Text);
+                if (t == "İMZA" || t == "/" || t == "KAŞE")
+                {
+                    continue; // hazır yazılan İmza / Kaşe başlığını saymıyoruz
+                }
+                imzaYazi += " " + k.Text;
+            }
+            bool imzaResim = sayfa.GetImages().Any(r => ResimKutuda(r, imzaSol, sayfa.Width, onayUst, isveren.BoundingBox.Bottom));
+            onay.IsverenImza = (imzaYazi.Trim() + (imzaResim ? " [RESİM]" : "")).Trim();
+
+            // öğrenci ve danışman kutuları: ONAYI başlığının altı ile ÖNEMLİ NOT arası sol ve sağ yarı
+            var solYazi = new System.Text.StringBuilder();
+            var sagYazi = new System.Text.StringBuilder();
+            foreach (var k in kelimeler)
+            {
+                double y = (k.BoundingBox.Top + k.BoundingBox.Bottom) / 2;
+                double x = (k.BoundingBox.Left + k.BoundingBox.Right) / 2;
+                if (y > onayAlt || y < onayTaban)
+                {
+                    continue;
+                }
+                (x < ortaX ? solYazi : sagYazi).Append(' ').Append(k.Text);
+            }
+            bool solResim = sayfa.GetImages().Any(r => ResimKutuda(r, 0, ortaX, onayTaban, onayAlt));
+            bool sagResim = sayfa.GetImages().Any(r => ResimKutuda(r, ortaX, sayfa.Width, onayTaban, onayAlt));
+            onay.Ogrenci = (OnayYazisiniTemizle(solYazi.ToString()) + (solResim ? " [RESİM]" : "")).Trim();
+            onay.Danisman = (OnayYazisiniTemizle(sagYazi.ToString()) + (sagResim ? " [RESİM]" : "")).Trim();
+
+            onay.Bulundu = true;
+            return true;
+        }
+
+        // resmin ortası verilen kutunun içinde mi bakıyoruz
+        private static bool ResimKutuda(UglyToad.PdfPig.Content.IPdfImage resim, double sol, double sag, double alt, double ust)
+        {
+            double x = (resim.Bounds.Left + resim.Bounds.Right) / 2;
+            double y = (resim.Bounds.Top + resim.Bounds.Bottom) / 2;
+            return x >= sol && x <= sag && y >= alt && y <= ust;
+        }
+
+        // onay kutusundaki hazır yazıları (Belge üzerindeki ... arz ederim, Adı: Soyadı: Tarih: İmza:) atıyoruz geriye elle yazılan kalır
+        private static string OnayYazisiniTemizle(string yazi)
+        {
+            yazi = System.Text.RegularExpressions.Regex.Replace(yazi, @"Belge.*?arz\s*ederim", "", System.Text.RegularExpressions.RegexOptions.Singleline | System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            yazi = System.Text.RegularExpressions.Regex.Replace(yazi, @"\b(Adı|Soyadı|Tarih|İmza)\b\s*:?", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            return yazi.Trim();
         }
     }
 }

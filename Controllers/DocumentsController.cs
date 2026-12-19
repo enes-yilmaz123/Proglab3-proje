@@ -241,6 +241,45 @@ namespace StajYonetimSistemi.Controllers
                     {
                         hataVar = true;
                     }
+                    // 6.4 onay alanları resimden okumada imza kaşe tanınmadığı için sadece pdf ve docx te kontrol ediyoruz
+                    if (ocrKullanildi || bilgi.OnayOkunamadi)
+                    {
+                        rapor.Add("Onay alanları: otomatik okunamadı (resim ya da farklı düzen), imza ve kaşe elle kontrol edilmeli");
+                    }
+                    else
+                    {
+                        var bosKural = new BosOlmaliDogrulayici(); // öğrenci ve danışman kısmı boş olmalı
+                        var doluKural = new DoluOlmaliDogrulayici(); // işveren kısmı dolu olmalı
+
+                        var ogrenciOnay = bosKural.Dogrula(bilgi.OgrenciOnay);
+                        rapor.Add("Öğrenci onay alanı: " + (ogrenciOnay.Gecerli ? "boş (doğru)" : ogrenciOnay.Mesaj));
+                        var danismanOnay = bosKural.Dogrula(bilgi.DanismanOnay);
+                        rapor.Add("Danışman onay alanı: " + (danismanOnay.Gecerli ? "boş (doğru)" : danismanOnay.Mesaj));
+                        if (!ogrenciOnay.Gecerli || !danismanOnay.Gecerli)
+                        {
+                            hataVar = true;
+                        }
+
+                        // işveren kısmındaki her alanı sırayla kontrol ediyoruz eksik olanların adını yazıyoruz
+                        var isverenAlanlari = new Dictionary<string, string>
+                        {
+                            { "ad soyad", bilgi.IsverenAd },
+                            { "görev/unvan", bilgi.IsverenGorev },
+                            { "e-posta", bilgi.IsverenEposta },
+                            { "telefon", bilgi.IsverenTelefon },
+                            { "imza/kaşe", bilgi.IsverenImza },
+                        };
+                        var eksikler = isverenAlanlari.Where(a => !doluKural.Dogrula(a.Value).Gecerli).Select(a => a.Key).ToList();
+                        if (eksikler.Count == 0)
+                        {
+                            rapor.Add("İşveren alanları: tamamen dolu");
+                        }
+                        else
+                        {
+                            rapor.Add("İşveren alanları: eksik (" + string.Join(", ", eksikler) + ")");
+                            hataVar = true;
+                        }
+                    }
                     // belgedeki bilgiyi kayıtlı öğrencinin bilgisiyle karşılaştırıyoruz
                     var farklar = karsilastirici.Karsilastir(bilgi, ogrenci, ocrKullanildi);
                     if (farklar.Count == 0)

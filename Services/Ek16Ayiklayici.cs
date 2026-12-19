@@ -26,6 +26,33 @@ namespace StajYonetimSistemi.Services
             bilgi.StajBitis = DegerAl(alanlar, "Staj Bitiş Tarihi");
             bilgi.Adres = DegerAl(alanlar, "İKAMETGAH ADRESİ");
 
+            // 6.4 onay alanları işveren bilgileri docx te ayrı hücrelerde pdf de başlıkların arasında geliyor
+            bilgi.OnayOkunamadi = alanlar.ContainsKey("ONAY OKUNAMADI");
+            bilgi.OgrenciOnay = DegerAl(alanlar, "ÖĞRENCİ ONAY DEĞERİ");
+            bilgi.DanismanOnay = DegerAl(alanlar, "DANIŞMAN ONAY DEĞERİ");
+            // pdf de ikisini ayıramadığımız için ortak değer geliyorsa öğrenci kısmına koyuyoruz
+            if (bilgi.OgrenciOnay == "" && bilgi.DanismanOnay == "")
+            {
+                // pdf de onay kısmı Tarih: Adı Soyadı: İmza: İmza: diye geliyor bu hazır başlıkları atınca geriye yazılmış bir şey kalırsa doldurulmuş demek
+                string onay = DegerAl(alanlar, "ÖĞRENCİNİN ONAYI / STAJ DANIŞMANI ONAYI");
+                bilgi.OgrenciOnay = System.Text.RegularExpressions.Regex.Replace(onay, @"Tarih\s*:|Adı\s*Soyadı\s*:|İmza\s*:", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase).Trim();
+            }
+            // pdf de bu başlık ayrı gelmediği için işveren başlığının değerinden Adı Soyadı yazısını atarak buluyoruz
+            string isverenAd = DegerAl(alanlar, "Adı Soyadı");
+            if (isverenAd == "")
+            {
+                isverenAd = System.Text.RegularExpressions.Regex.Replace(DegerAl(alanlar, "İŞVEREN VEYA YETKİLİNİN"), @"^\s*Adı\s*Soyadı", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            }
+            bilgi.IsverenAd = isverenAd.Trim();
+            bilgi.IsverenGorev = DegerAl(alanlar, "Görev / Unvanı");
+            bilgi.IsverenEposta = DegerAl(alanlar, "E-Posta adresi");
+            bilgi.IsverenTelefon = DegerAl(alanlar, "Telefon No");
+
+            // imza kaşe hücresinde hazır yazı olan (imzalı ve kaşeli) yazısını atıyoruz geriye bir şey kalırsa dolu sayılır
+            string imza = DegerAl(alanlar, "İmza / Kaşe");
+            imza = System.Text.RegularExpressions.Regex.Replace(imza, @"\(\s*imzalı\s*ve\s*kaşeli\s*\)", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            bilgi.IsverenImza = imza.Trim();
+
             return bilgi; // doldurulmuş formu geri veriyoruz
         }
 
