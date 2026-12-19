@@ -1,0 +1,71 @@
+@model StajYonetimSistemi.ViewModels.GoogleFormViewModel
+@{
+    ViewData["Title"] = "Google Form";
+    bool hataVar = !ViewData.ModelState.IsValid; // sunucu bağlantıyı reddettiyse pop-up açılır
+}
+
+@* öğrencinin staj evrakı teslim Google Form bağlantısını girdiği sayfa *@
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-7">
+        <div class="mb-3 belir">
+            <h1 class="h3 mb-1">Google Form Bağlantısı</h1>
+            <p class="text-muted mb-0">Staj evrakı teslim Google Form'unun bağlantısını gir. Belgen Tamamlandı olunca bilgilerin bu forma otomatik gönderilir.</p>
+        </div>
+
+        @* kayıt başarılıysa yeşil kutu; renge ek olarak "Başarılı" yazısı var *@
+        @if (TempData["Mesaj"] is string mesaj)
+        {
+            <div class="alert alert-success" role="status">
+                <strong>Başarılı:</strong> @mesaj
+            </div>
+        }
+
+        <div class="card shadow-sm belir belir-1">
+            <div class="card-body p-4">
+                <form asp-controller="GoogleForm" asp-action="Index" method="post">
+                    <div class="mb-3">
+                        <label asp-for="GoogleFormUrl" class="form-label">Google Form bağlantısı</label>
+                        <input asp-for="GoogleFormUrl" class="form-control" type="url" inputmode="url" autocomplete="off"
+                               placeholder="https://docs.google.com/forms/..." aria-describedby="formIpucu" />
+                        <div id="formIpucu" class="form-text">https ile başlamalı. docs.google.com/forms ya da forms.gle bağlantısı olabilir.</div>
+                    </div>
+
+                    <div class="d-flex justify-content-end">
+                        <button type="submit" class="btn btn-primary">Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* uyarı penceresi: bağlantı geçersizse sayfa hatayla geri döner ve bu pencere kendiliğinden açılır *@
+<div class="modal fade" id="hataModal" tabindex="-1" aria-labelledby="hataBaslik" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="hataBaslik">Geçersiz bağlantı</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2"><strong>Hata:</strong> <span asp-validation-for="GoogleFormUrl"></span></p>
+                <p class="text-muted small mb-0">Bağlantıyı kontrol edip tekrar dene.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Tamam</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @if (hataVar)
+    {
+        <script>
+            // sunucu hata döndüyse uyarı penceresini aç
+            document.addEventListener("DOMContentLoaded", function () {
+                new bootstrap.Modal(document.getElementById("hataModal")).show();
+            });
+        </script>
+    }
+}
