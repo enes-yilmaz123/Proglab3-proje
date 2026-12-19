@@ -14,12 +14,14 @@ namespace StajYonetimSistemi.Controllers
         private readonly VeriSetiAktarici _aktarici; // csv veri setini okuyup öğrencileri kaydeden servis
         private readonly Ek17Uretici _ek17Uretici; // Ek-17 Word belgesini üreten servis
         private readonly PasswordService _sifreci; // şifreyi hashleyen servis
-        public AdminController(StajDbContext context, VeriSetiAktarici aktarici, Ek17Uretici ek17Uretici , PasswordService sifreci) // program cs deki kurallara göre controller oluşturulurken otomatik doldurulur
+        private readonly string _uploadsKlasoru; // yüklenen dosyaların durduğu klasör
+        public AdminController(StajDbContext context, VeriSetiAktarici aktarici, Ek17Uretici ek17Uretici , PasswordService sifreci , IWebHostEnvironment ortam) // program cs deki kurallara göre controller oluşturulurken otomatik doldurulur
         {
             _context = context;
             _aktarici = aktarici;
             _ek17Uretici = ek17Uretici;
             _sifreci = sifreci;
+            _uploadsKlasoru = Path.Combine(ortam.ContentRootPath, "uploads"); // uploads klasörünün tam yolu
         }    
         public IActionResult Index()
         {
@@ -138,6 +140,13 @@ namespace StajYonetimSistemi.Controllers
             if (belge == null)
             {
                 return NotFound(); // böyle bir belge yoksa 404 döndür
+            }
+            
+            // önce diskteki dosyayı sil, dosya yoksa hata vermesin diye kontrol ediyoruz
+            string tamYol = Path.Combine(_uploadsKlasoru, belge.StoredPath);
+            if (System.IO.File.Exists(tamYol))
+            {
+                System.IO.File.Delete(tamYol);
             }
 
             _context.Documents.Remove(belge); // belgeyi silinecekler arasına işaretler
