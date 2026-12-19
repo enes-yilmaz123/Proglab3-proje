@@ -110,6 +110,23 @@
                         <div class="form-text">Resmi tatiller hesaptan otomatik çıkarılır.</div>
                     </fieldset>
 
+                    @* mühendis sayısı: 5'in altındaysa mezun olunan bölümü soran uyarı kutusu açılır (PDF 6.5) *@
+                    <fieldset class="mb-4">
+                        <legend class="h6">Mühendis sayısı</legend>
+                        <div class="row g-3">
+                            <div class="col-sm-6">
+                                <label for="muhendisSayisi" class="form-label">Staj yapılan yerdeki mühendis sayısı</label>
+                                <input type="number" class="form-control" id="muhendisSayisi" name="muhendisSayisi" min="1" inputmode="numeric" />
+                                <div class="form-text">En az 1 olmalı.</div>
+                            </div>
+                        </div>
+                        <div id="muhendisUyari" class="alert alert-warning mt-3 mb-0" role="status" hidden>
+                            <strong>Uyarı:</strong> Mühendis sayısı 5'in altında. Lütfen mühendisin mezun olduğu bölümü yaz.
+                            <label for="muhendisBolumu" class="form-label mt-2 mb-1">Mühendisin mezun olduğu bölüm</label>
+                            <input type="text" class="form-control" id="muhendisBolumu" name="muhendisBolumu" autocomplete="off" />
+                        </div>
+                    </fieldset>
+
                     <div class="alert alert-light border small mb-4" role="note">
                         <strong>Hatırlatma:</strong> İşveren bölümü (imza ve kaşe dahil) dolu, öğrenci ve staj danışmanı onay bölümleri boş olmalı.
                     </div>
@@ -137,6 +154,16 @@
         var dugme = document.getElementById("yukleDugmesi");
         var izinli = [".doc", ".docx", ".pdf", ".jpg", ".jpeg", ".png"];
  
+        // mühendis sayısı 1-4 arasındaysa mezun olunan bölümü soran uyarı kutusu görünür
+        var muhendis = document.getElementById("muhendisSayisi");
+        var muhendisUyari = document.getElementById("muhendisUyari");
+        function muhendisKontrol() {
+            var sayi = parseInt(muhendis.value, 10);
+            muhendisUyari.hidden = !(sayi >= 1 && sayi < 5);
+        }
+        muhendis.addEventListener("input", muhendisKontrol);
+        muhendisKontrol();
+
         // 2048 bayt gibi bir sayıyı "2 KB" ya da "1,5 MB" yazısına çevirir
         function boyutYazisi(bayt) {
             if (bayt < 1048576) { return Math.max(1, Math.round(bayt / 1024)) + " KB"; }
