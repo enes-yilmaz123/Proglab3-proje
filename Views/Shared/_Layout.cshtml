@@ -47,6 +47,11 @@
                                    aria-current="@(Burada("Documents", "Index") ? "page" : null)"
                                    asp-controller="Documents" asp-action="Index">Belgelerim</a>
                             </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark @(Burada("GoogleForm", "Index") ? "fw-semibold" : "")"
+                                   aria-current="@(Burada("GoogleForm", "Index") ? "page" : null)"
+                                   asp-controller="GoogleForm" asp-action="Index">Google Form</a>
+                            </li>
                         }
                         else if (User.IsInRole("ROLE_ADMIN"))
                         {
@@ -70,6 +75,16 @@
                                    aria-current="@(Burada("Admin", "VeriSeti") ? "page" : null)"
                                    asp-controller="Admin" asp-action="VeriSeti">Veri Seti</a>
                             </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark @(Burada("Admin", "YeniAdmin") ? "fw-semibold" : "")"
+                                   aria-current="@(Burada("Admin", "YeniAdmin") ? "page" : null)"
+                                   asp-controller="Admin" asp-action="YeniAdmin">Yeni Yönetici</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark @(Burada("Admin", "KilitliHesaplar") ? "fw-semibold" : "")"
+                                   aria-current="@(Burada("Admin", "KilitliHesaplar") ? "page" : null)"
+                                   asp-controller="Admin" asp-action="KilitliHesaplar">Kilitli Hesaplar</a>
+                            </li>
                         }
                     </ul>
                     <ul class="navbar-nav">
@@ -78,7 +93,7 @@
                             var eposta = User.Identity.Name ?? "";
                             var harf = eposta.Length > 0 ? eposta.Substring(0, 1).ToUpper(new System.Globalization.CultureInfo("tr-TR")) : "?";
                             var rolYazisi = User.IsInRole("ROLE_ADMIN") ? "Yönetici" : "Öğrenci";
-
+ 
                             @* kullanıcı menüsü: avatarda e-postanın ilk harfi, açılınca e-posta, rol ve kısayollar *@
                             <li class="nav-item dropdown">
                                 <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#" id="kullaniciMenusu" role="button"
@@ -129,7 +144,7 @@
             @RenderBody()
         </main>
     </div>
-
+ 
     <footer class="border-top footer text-muted">
         <div class="container d-flex flex-wrap justify-content-between gap-2">
             <span>&copy; 2026 - Kocaeli Üniversitesi &middot; Proglab III, 2026-2027 Güz</span>
