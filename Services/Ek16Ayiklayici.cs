@@ -25,6 +25,8 @@ namespace StajYonetimSistemi.Services
             bilgi.StajBaslangic = DegerAl(alanlar, "Staj Başlama Tarihi");
             bilgi.StajBitis = DegerAl(alanlar, "Staj Bitiş Tarihi");
             bilgi.Adres = DegerAl(alanlar, "İKAMETGAH ADRESİ");
+            bilgi.StajGunSayisi = DegerAl(alanlar, "Staj Gün Sayısı");
+            bilgi.MuhendisSayisi = DegerAl(alanlar, "Mühendis Sayısı");
 
             // 6.4 onay alanları işveren bilgileri docx te ayrı hücrelerde pdf de başlıkların arasında geliyor
             bilgi.OnayOkunamadi = alanlar.ContainsKey("ONAY OKUNAMADI");

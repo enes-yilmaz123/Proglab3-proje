@@ -26,10 +26,13 @@ namespace StajYonetimSistemi.Controllers
 
         private readonly BilgiKarsilastirici karsilastirici = new BilgiKarsilastirici(); // belgedeki bilgiyle kayıtlı bilgiyi karşılaştırır
 
-        public DocumentsController(StajDbContext context, IWebHostEnvironment ortam) // normalde new ile sınıfı biz oluştururken burada asp.net kendisi oluştruyor
+        private readonly StajGunHesaplayici gunHesaplayici; // seçilen günlerden resmi tatilleri çıkarıp staj gününü sayar program.cs ten gelir
+
+        public DocumentsController(StajDbContext context, IWebHostEnvironment ortam, StajGunHesaplayici gunHesaplayici) // normalde new ile sınıfı biz oluştururken burada asp.net kendisi oluştruyor
         // asp.net parantez içindekileri bize hazır olarak verir StajDbContext context veri tabanı bağlantısı IWebHostEnvironment ortam ise projenin bilgisini verir
         {
             veritabani = context;
+            this.gunHesaplayici = gunHesaplayici;
             uploadsKlasoru = Path.Combine(ortam.ContentRootPath, "uploads"); // uploads klasörünün tam yolu
             kaydedici = new DosyaKaydedici(uploadsKlasoru); // kaydediciye de aynı yolu veriyoruz
         }
@@ -120,7 +123,7 @@ namespace StajYonetimSistemi.Controllers
 
         [HttpPost]
         // Yükle butonuna basılınca çalışır.
-        public IActionResult Upload(IFormFile? dosya)
+        public IActionResult Upload(IFormFile? dosya, string? baslangic, string? bitis, string[]? gunler, string? muhendisSayisi, string? muhendisBolumu)
         {
             if (dosya == null || dosya.Length == 0) // dosya seçilmemişse ya da boşsa uyarır
             {
@@ -131,6 +134,35 @@ namespace StajYonetimSistemi.Controllers
             if (!sonuc.Gecerli)
             {
                 ModelState.AddModelError("", sonuc.Mesaj);
+                return View();
+            }
+
+            // formdaki staj tarihleri html date kutusundan yyyy-MM-dd biçiminde gelir
+            bool formBaslangicOk = DateTime.TryParseExact(baslangic ?? "", "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime formBaslangic);
+            bool formBitisOk = DateTime.TryParseExact(bitis ?? "", "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime formBitis);
+            if (!formBaslangicOk || !formBitisOk)
+            {
+                ModelState.AddModelError("", "Lütfen staj başlangıç ve bitiş tarihini seçin");
+                return View();
+            }
+            if (formBitis < formBaslangic)
+            {
+                ModelState.AddModelError("", "Staj bitiş tarihi başlangıç tarihinden önce olamaz");
+                return View();
+            }
+
+            // haftalık günler Monday Tuesday gibi yazı olarak gelir DayOfWeek e çeviriyoruz
+            var secilenGunler = new List<DayOfWeek>();
+            foreach (string g in gunler ?? Array.Empty<string>())
+            {
+                if (Enum.TryParse(g, out DayOfWeek gun)) // tanımsız bir yazı gelirse atlıyoruz
+                {
+                    secilenGunler.Add(gun);
+                }
+            }
+            if (secilenGunler.Count == 0)
+            {
+                ModelState.AddModelError("", "Lütfen staj yapacağınız en az bir haftalık gün seçin");
                 return View();
             }
 
@@ -235,6 +267,63 @@ namespace StajYonetimSistemi.Controllers
                     {
                         hataVar = true;
                     }
+                    // formda girilen staj tarihleri belgedekiyle aynı olmalı
+                    bool belgeBasOk = DateTime.TryParseExact(bilgi.StajBaslangic.Trim(), "dd/MM/yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime belgeBas);
+                    bool belgeBitOk = DateTime.TryParseExact(bilgi.StajBitis.Trim(), "dd/MM/yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime belgeBit);
+                    if (!belgeBasOk || !belgeBitOk)
+                    {
+                        rapor.Add("Staj tarihleri: belgedeki başlama ya da bitiş tarihi okunamadı, karşılaştırılamadı");
+                        hataVar = true;
+                    }
+                    else if (belgeBas.Date != formBaslangic.Date || belgeBit.Date != formBitis.Date)
+                    {
+                        rapor.Add("Staj tarihleri: formda " + formBaslangic.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) + " - " + formBitis.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
+                            + " yazıyor ama belgede " + belgeBas.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) + " - " + belgeBit.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) + " yazıyor");
+                        hataVar = true;
+                    }
+                    else
+                    {
+                        rapor.Add("Staj tarihleri: formla belge uyuşuyor, geçerli");
+                    }
+
+                    // staj gün sayısı: form tarihleri ve seçilen günlerden resmi tatiller çıkarılarak hesaplanır belgedeki gün sayısıyla karşılaştırılır
+                    int hesaplananGun = gunHesaplayici.Hesapla(formBaslangic, formBitis, secilenGunler);
+                    var gunSonuc = new StajGunSayisiDogrulayici(hesaplananGun).Dogrula(bilgi.StajGunSayisi);
+                    rapor.Add("Staj gün sayısı: " + (gunSonuc.Gecerli ? hesaplananGun + " gün, geçerli" : gunSonuc.Mesaj));
+                    if (!gunSonuc.Gecerli)
+                    {
+                        hataVar = true;
+                    }
+                    if (formBaslangic.Year != 2026 || formBitis.Year != 2026)
+                    {
+                        // dini bayramlar sadece 2026 için tanımlı başka yıl için hesap eksik olabilir
+                        rapor.Add("Uyarı: dini bayram tarihleri sadece 2026 için tanımlı, staj gün sayısı eksik hesaplanmış olabilir");
+                    }
+
+                    // mühendis sayısı formdan gelir 1 den küçükse hata 1-4 arası uyarı mezun olunan bölüm de yazılmalı
+                    var muhendisSonuc = new MuhendisSayisiDogrulayici().Dogrula((muhendisSayisi ?? "").Trim());
+                    if (!muhendisSonuc.Gecerli)
+                    {
+                        rapor.Add("Mühendis sayısı: " + muhendisSonuc.Mesaj);
+                        hataVar = true;
+                    }
+                    else
+                    {
+                        rapor.Add("Mühendis sayısı: geçerli");
+                        if (muhendisSonuc.Uyari != null)
+                        {
+                            // 5 in altında bölüm sorulur boşsa ayrıca uyarırız
+                            bool bolumBos = string.IsNullOrWhiteSpace(muhendisBolumu);
+                            rapor.Add("Uyarı: mühendis sayısı 5'in altında, " + (bolumBos ? "mühendisin mezun olduğu bölüm boş bırakılmış, bölüm belirtilmeli" : "mühendisin mezun olduğu bölüm: " + muhendisBolumu!.Trim()));
+                        }
+                        // formdaki sayı belgedekiyle farklıysa belgede de aynı sayı yazmalı
+                        if (int.TryParse(bilgi.MuhendisSayisi.Trim(), out int belgedekiMuhendis) && int.TryParse((muhendisSayisi ?? "").Trim(), out int formdakiMuhendis) && belgedekiMuhendis != formdakiMuhendis)
+                        {
+                            rapor.Add("Mühendis sayısı: formda " + formdakiMuhendis + " belgede " + belgedekiMuhendis + " yazıyor");
+                            hataVar = true;
+                        }
+                    }
+
                     var adresSonuc = new AdresDogrulayici().Dogrula(bilgi.Adres);
                     rapor.Add("Adres: " + (adresSonuc.Gecerli ? "geçerli" : adresSonuc.Mesaj));
                     if (!adresSonuc.Gecerli)

@@ -13,6 +13,8 @@ namespace StajYonetimSistemi.Services
         public string OgretimYili { get; set; } = ""; 
         public string StajBaslangic { get; set; } = ""; 
         public string StajBitis { get; set; } = ""; 
+        public string StajGunSayisi { get; set; } = "";
+        public string MuhendisSayisi { get; set; } = "";
         public string OgrenciOnay { get; set; } = ""; 
         public string DanismanOnay { get; set; } = "";
         public string IsverenAd { get; set; } = "";
