@@ -1,0 +1,110 @@
+@model IEnumerable<string>
+
+@* kontrol raporunu okunur gösteren ortak parça: önce düzeltilecekler, sonra uyarılar, bilgi, en sonda geçenler
+   Upload, Belgelerim ve Başvurular aynı parçayı kullanır, işaret kuralı tek yerde durur *@
+
+@functions {
+    // satırın türü: uyarı, geçerli, bilgi ya da hata
+    static string Tur(string satir)
+    {
+        if (satir.StartsWith("Uyarı")) { return "uyari"; }
+        if (satir.EndsWith("geçerli") || satir.EndsWith("(doğru)") || satir.EndsWith("tamamen dolu")) { return "gecerli"; }
+        if (satir.Contains("okunamadı") || satir.Contains("desteklenmiyor") || satir.Contains("elle kontrol")) { return "bilgi"; }
+        return "hata";
+    }
+
+    // "Telefon: biçim hatalı" satırını alan adı ve açıklama diye ikiye böler
+    static (string Alan, string Aciklama) Bol(string satir)
+    {
+        int i = satir.IndexOf(':');
+        if (i <= 0) { return ("", satir); }
+        return (satir.Substring(0, i).Trim(), satir.Substring(i + 1).Trim());
+    }
+}
+
+@{
+    var satirlar = Model?.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()).ToList() ?? new List<string>();
+    var hatalar = satirlar.Where(s => Tur(s) == "hata").ToList();
+    var uyarilar = satirlar.Where(s => Tur(s) == "uyari").ToList();
+    var bilgiler = satirlar.Where(s => Tur(s) == "bilgi").ToList();
+    var gecerliler = satirlar.Where(s => Tur(s) == "gecerli").ToList();
+}
+
+@if (satirlar.Count == 0)
+{
+    <span class="text-muted small">Rapor yok</span>
+}
+else
+{
+    <div class="kontrol-raporu small">
+        <p class="mb-2">
+            @if (hatalar.Count > 0) { <span class="badge text-bg-danger me-1">@hatalar.Count düzeltilecek</span> }
+            @if (uyarilar.Count > 0) { <span class="badge text-bg-warning me-1">@uyarilar.Count uyarı</span> }
+            @if (bilgiler.Count > 0) { <span class="badge text-bg-secondary me-1">@bilgiler.Count bilgi</span> }
+            @if (gecerliler.Count > 0) { <span class="badge text-bg-success">@gecerliler.Count geçerli</span> }
+        </p>
+
+        @if (hatalar.Count > 0)
+        {
+            <p class="fw-semibold text-danger mb-1">Düzeltmen gerekenler</p>
+            <ul class="list-unstyled mb-2">
+                @foreach (var satir in hatalar)
+                {
+                    var p = Bol(satir);
+                    <li class="mb-1">
+                        <span class="text-danger fw-bold me-1" aria-hidden="true">✗</span>
+                        @if (p.Alan != "") { <strong>@p.Alan:</strong> }
+                        @p.Aciklama
+                    </li>
+                }
+            </ul>
+        }
+
+        @if (uyarilar.Count > 0)
+        {
+            <p class="fw-semibold mb-1">Dikkat etmen gerekenler</p>
+            <ul class="list-unstyled mb-2">
+                @foreach (var satir in uyarilar)
+                {
+                    var p = Bol(satir);
+                    <li class="mb-1">
+                        <span class="text-warning fw-bold me-1" aria-hidden="true">!</span>
+                        @p.Aciklama
+                    </li>
+                }
+            </ul>
+        }
+
+        @if (bilgiler.Count > 0)
+        {
+            <p class="fw-semibold text-muted mb-1">Bilgi</p>
+            <ul class="list-unstyled mb-2">
+                @foreach (var satir in bilgiler)
+                {
+                    var p = Bol(satir);
+                    <li class="mb-1">
+                        <span class="text-muted fw-bold me-1" aria-hidden="true">ℹ</span>
+                        @if (p.Alan != "") { <strong>@p.Alan:</strong> }
+                        @p.Aciklama
+                    </li>
+                }
+            </ul>
+        }
+
+        @if (gecerliler.Count > 0)
+        {
+            <p class="fw-semibold text-success mb-1">Geçen kontroller</p>
+            <ul class="list-unstyled mb-0">
+                @foreach (var satir in gecerliler)
+                {
+                    var p = Bol(satir);
+                    <li>
+                        <span class="text-success fw-bold me-1" aria-hidden="true">✓</span>
+                        @(p.Alan != "" ? p.Alan : satir)
+                        @if (p.Aciklama != "geçerli" && p.Alan != "") { <span class="text-muted">(@p.Aciklama)</span> }
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+}
