@@ -204,5 +204,42 @@ namespace StajYonetimSistemi.Controllers
 
             return RedirectToAction("Index", "Home");
         }
+        
+        // sistemde hiç admin yokken ilk admin hesabını oluşturma sayfası
+        [HttpGet]
+        public IActionResult AdminKurulum()
+        {
+            if (_context.Admins.Any())
+            {
+                return NotFound(); // admin varsa bu sayfa kapalı
+            }
+            return View(new AdminKurulumViewModel());
+        }
+
+        [HttpPost]
+        public IActionResult AdminKurulum(AdminKurulumViewModel formInfo)
+        {
+            if (_context.Admins.Any())
+            {
+                return NotFound(); // formu elle gönderenlere de kapalı
+            }
+
+            if (!ModelState.IsValid)
+            {
+                return View(formInfo);
+            }
+
+            string email = formInfo.Email.Trim().ToLowerInvariant(); // e-postayı küçük harfe çevir
+            if (_context.Users.Any(u => u.Email == email))
+            {
+                ModelState.AddModelError("", "Bu e-posta ile zaten bir hesap var");
+                return View(formInfo);
+            }
+
+            _context.Admins.Add(new Admin { Email = email, Password = _passwordService.Hash(formInfo.Password) });
+            _context.SaveChanges();
+
+            return RedirectToAction("Login"); // admin oluştu giriş sayfasına git
+        }
     }
 }
