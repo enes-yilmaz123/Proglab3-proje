@@ -1,13 +1,13 @@
 @using StajYonetimSistemi.Models
 @using StajYonetimSistemi.ViewModels
 @model BelgelerimViewModel
-
+ 
 @* sayfanın sekmede görünen başlığı *@
 @{
     ViewData["Title"] = "Belgelerim";
     var tr = new System.Globalization.CultureInfo("tr-TR");
 }
-
+ 
 @functions {
     // durum rozetinin rengi; renk tek başına anlam taşımasın diye rozetin içinde yazı da var
     static string Rozet(DocumentStatus durum) => durum switch
@@ -18,16 +18,8 @@
         DocumentStatus.Tamamlandi => "text-bg-success",
         _ => "text-bg-secondary"
     };
-
-    // rapor satırının başına işaret: geçerli ✓, bilgi ℹ, hata ✗ (renge ek olarak işaret ve yazı var)
-    static (string Isaret, string Sinif) Isaretle(string satir)
-    {
-        if (satir.EndsWith("geçerli")) { return ("✓", "text-success"); }
-        if (satir.Contains("okunamadı") || satir.Contains("desteklenmiyor")) { return ("ℹ", "text-muted"); }
-        return ("✗", "text-danger");
-    }
 }
-
+ 
 <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3 belir">
     <div>
         <h1 class="h3 mb-1">Belgelerim</h1>
@@ -35,7 +27,7 @@
     </div>
     <a class="btn btn-primary" asp-controller="Documents" asp-action="Upload">Belge Yükle</a>
 </div>
-
+ 
 @* silme sonrası controller'ın bıraktığı mesaj: silindiyse "Başarılı", silinemediyse "Uyarı"; renge ek olarak yazı da var *@
 @if (TempData["Mesaj"] is string mesaj)
 {
@@ -44,7 +36,7 @@
         <strong>@(silindi ? "Başarılı:" : "Uyarı:")</strong> @mesaj
     </div>
 }
-
+ 
 <div class="card shadow-sm belir belir-1">
     <div class="table-responsive">
         <table class="table align-middle mb-0">
@@ -76,13 +68,10 @@
                                 {
                                     <details>
                                         <summary>Sonucu göster</summary>
-                                        <ul class="list-unstyled small mt-2 mb-0">
-                                            @foreach (var satir in belge.RaporSatirlari)
-                                            {
-                                                var isaret = Isaretle(satir);
-                                                <li><span class="@isaret.Sinif" aria-hidden="true">@isaret.Isaret</span> @satir</li>
-                                            }
-                                        </ul>
+                                        @* gruplu kontrol sonucu ortak parçadan gelir (_KontrolRaporu) *@
+                                        <div class="mt-2">
+                                            <partial name="_KontrolRaporu" model="belge.RaporSatirlari" />
+                                        </div>
                                         @if (belge.Durum == DocumentStatus.HataliEksik)
                                         {
                                             <p class="small text-muted mt-2 mb-0">Belgeni düzeltip yeniden yükleyebilirsin.</p>
@@ -122,7 +111,7 @@
         </table>
     </div>
 </div>
-
+ 
 @* silme onayı: geri alınamayan işlem olduğu için bir kez sorulur; tek pencere, bilgiler tıklanan satırdan gelir *@
 <div class="modal fade" id="silModal" tabindex="-1" aria-labelledby="silBaslik" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -145,7 +134,7 @@
         </div>
     </div>
 </div>
-
+ 
 @section Scripts {
     <script>
         // modal açılırken, tıklanan satırın belge numarası ve adı pencereye yazılır
