@@ -17,6 +17,7 @@ namespace StajYonetimSistemi.Models
         public string Ek16TeslimYili { get; set; } = string.Empty;
         public int StajGunu { get; set; }  // daha önce yaptığı staj günü
         public string PhoneNumber { get; set; } = string.Empty;
-        public bool SaglikYaridimiVarMi { get; set; } 
+        public bool SaglikYaridimiVarMi { get; set; }
+        public string GoogleFormUrl { get; set; } = string.Empty; // öğrencinin staj evrakı teslim Google Form bağlantısı 
     }
 }

@@ -12,11 +12,19 @@ namespace StajYonetimSistemi.Controllers
     {
         private readonly StajDbContext _context; // veri tabanına erişim için
         private readonly VeriSetiAktarici _aktarici; // csv veri setini okuyup öğrencileri kaydeden servis
-        public AdminController(StajDbContext context, VeriSetiAktarici aktarici) // program cs deki kuralları controlerı oluturuken atııyor
+        private readonly Ek17Uretici _ek17Uretici; // Ek-17 Word belgesini üreten servis
+        private readonly PasswordService _sifreci; // şifreyi hashleyen servis
+        private readonly string _uploadsKlasoru; // yüklenen dosyaların durduğu klasör
+        private readonly GoogleFormGonderici _formGonderici; // bilgileri Google Form'a gönderen servis
+        public AdminController(StajDbContext context, VeriSetiAktarici aktarici, Ek17Uretici ek17Uretici , PasswordService sifreci , IWebHostEnvironment ortam , GoogleFormGonderici formGonderici) // program cs deki kurallara göre controller oluşturulurken otomatik doldurulur
         {
             _context = context;
             _aktarici = aktarici;
-        }        
+            _ek17Uretici = ek17Uretici;
+            _sifreci = sifreci;
+            _uploadsKlasoru = Path.Combine(ortam.ContentRootPath, "uploads"); // uploads klasörünün tam yolu
+            _formGonderici = formGonderici;
+        }    
         public IActionResult Index()
         {
             var ozet = new AdminOzetViewModel // tablodaki sutun sayılarını çeker tek tek öğrencileri çekip saymaz
@@ -57,7 +65,10 @@ namespace StajYonetimSistemi.Controllers
                 if (!string.IsNullOrWhiteSpace(arama))
                 {
                     string aranan = arama.Trim(); // başındaki ve sonundaki boşlukları siler
-                    if (!adSoyad.Contains(aranan) && !ogrenci.StudentNumber.Contains(aranan)) //ad soyad veya numara uyuşuyormu diye test eder
+                    var tr = new System.Globalization.CultureInfo("tr-TR"); // Türkçe harf kurallarıyla (İ-i, I-ı) karşılaştırmak için
+                    // IndexOf aranan yazıyı bulamazsa -1 döner, büyük küçük harf farkına bakmaz
+                    if (tr.CompareInfo.IndexOf(adSoyad, aranan, System.Globalization.CompareOptions.IgnoreCase) < 0
+                        && tr.CompareInfo.IndexOf(ogrenci.StudentNumber, aranan, System.Globalization.CompareOptions.IgnoreCase) < 0) //ad soyad veya numara uyuşuyormu diye test eder
                     {
                         continue;
                     }
@@ -113,7 +124,7 @@ namespace StajYonetimSistemi.Controllers
         }
 
         [HttpPost] // durum değiştirme formu gönderilince çalışır
-        public IActionResult DurumDegistir(int id, DocumentStatus yeniDurum) // değişecek olan belggenin id si ve yeni durum girdi olarak girilir
+        public async Task<IActionResult> DurumDegistir(int id, DocumentStatus yeniDurum) // değişecek olan belgenin id si ve yeni durum girdi olarak girilir
         {
             var belge = _context.Documents.FirstOrDefault(d => d.id == id); // belgeyi id ile bul
             if (belge == null)
@@ -121,8 +132,35 @@ namespace StajYonetimSistemi.Controllers
                 return NotFound(); // böyle bir belge yoksa 404 döndür
             }
 
+            // belge şimdi ilk kez Tamamlandı oluyorsa true, aynı durumu tekrar seçince tekrar göndermesin diye
+            bool yeniTamamlandi = belge.Status != DocumentStatus.Tamamlandi && yeniDurum == DocumentStatus.Tamamlandi;
+
             belge.Status = yeniDurum;
             _context.SaveChanges(); // değişikliği veri tabanına yazar
+
+            if (yeniTamamlandi)
+            {
+                var ogrenci = _context.Students.FirstOrDefault(s => s.id == belge.StudentId);
+                if (ogrenci != null)
+                {
+                    if (string.IsNullOrWhiteSpace(ogrenci.GoogleFormUrl))
+                    {
+                        TempData["Hata"] = "Belge tamamlandı ancak öğrenci Google Form bağlantısı girmediği için forma gönderilemedi";
+                    }
+                    else
+                    {
+                        var sonuc = await _formGonderici.Gonder(ogrenci.GoogleFormUrl, BilgiHazirla(ogrenci));
+                        if (sonuc.Gecerli)
+                        {
+                            TempData["Mesaj"] = "Belge tamamlandı ve bilgiler Google Form'a gönderildi";
+                        }
+                        else
+                        {
+                            TempData["Hata"] = "Belge tamamlandı ancak forma gönderilemedi: " + sonuc.Mesaj;
+                        }
+                    }
+                }
+            }
 
             return RedirectToAction("Basvurular"); // listeye geri dön
         }
@@ -135,11 +173,145 @@ namespace StajYonetimSistemi.Controllers
             {
                 return NotFound(); // böyle bir belge yoksa 404 döndür
             }
+            
+            // önce diskteki dosyayı sil, dosya yoksa hata vermesin diye kontrol ediyoruz
+            string tamYol = Path.Combine(_uploadsKlasoru, belge.StoredPath);
+            if (System.IO.File.Exists(tamYol))
+            {
+                System.IO.File.Delete(tamYol);
+            }
 
             _context.Documents.Remove(belge); // belgeyi silinecekler arasına işaretler
             _context.SaveChanges(); // veri tabanından gerçekten siler
 
             return RedirectToAction("Basvurular"); // listeye geri dön
+        }
+
+        // tamamlanan bir belgenin sahibi için Ek-17 Word belgesi üretip indirtir
+        [HttpGet] // veri değiştirmiyor sadece dosya veriyor o yüzden GET
+        public IActionResult Ek17(int id)
+        {
+            var belge = _context.Documents.FirstOrDefault(d => d.id == id); // belgeyi id ile bul
+            if (belge == null)
+            {
+                return NotFound(); // böyle bir belge yoksa 404 döndür
+            }
+
+            if (belge.Status != DocumentStatus.Tamamlandi)
+            {
+                return BadRequest("Ek-17 sadece Tamamlandı durumundaki belgeler için oluşturulur");
+            }
+
+            var ogrenci = _context.Students.FirstOrDefault(s => s.id == belge.StudentId); // belgenin sahibi olan öğrenciyi bul
+            if (ogrenci == null)
+            {
+                return NotFound();
+            }
+
+            var bilgi = BilgiHazirla(ogrenci); // öğrenci bilgilerini taşıyıcı sınıfa doldurur
+
+            byte[] dosya = _ek17Uretici.Uret(bilgi); // Word dosyasını bayt dizisi olarak üretir
+            return File(dosya, "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "Ek-17-" + ogrenci.StudentNumber + ".docx");
+        }
+        // giriş yapmış bir admin başka bir admin hesabı oluşturabilir
+        [HttpGet]
+        public IActionResult YeniAdmin()
+        {
+            return View(new AdminKurulumViewModel());
+        }
+
+        [HttpPost]
+        public IActionResult YeniAdmin(AdminKurulumViewModel formInfo)
+        {
+            if (!ModelState.IsValid)
+            {
+                return View(formInfo);
+            }
+
+            string email = formInfo.Email.Trim().ToLowerInvariant(); // e-postayı küçük harfe çevir
+            if (_context.Users.Any(u => u.Email == email))
+            {
+                ModelState.AddModelError("", "Bu e-posta ile zaten bir hesap var");
+                return View(formInfo);
+            }
+
+            _context.Admins.Add(new Admin { Email = email, Password = _sifreci.Hash(formInfo.Password) });
+            _context.SaveChanges();
+
+            TempData["Mesaj"] = "Yönetici hesabı oluşturuldu: " + email;
+            return RedirectToAction("YeniAdmin"); // sayfa yenilenince tekrar oluşturmasın
+        }
+
+        // admin öğrencinin yüklediği belgeyi indirip inceleyebilir
+        [HttpGet]
+        public IActionResult BelgeIndir(int id)
+        {
+            var belge = _context.Documents.FirstOrDefault(d => d.id == id); // belgeyi id ile bul
+            if (belge == null)
+            {
+                return NotFound();
+            }
+
+            string tamYol = Path.Combine(_uploadsKlasoru, belge.StoredPath);
+            if (!System.IO.File.Exists(tamYol))
+            {
+                return NotFound(); // kayıt var ama dosya diskte yoksa 404
+            }
+
+            byte[] icerik = System.IO.File.ReadAllBytes(tamYol); // dosyayı bayt dizisi olarak okur
+            return File(icerik, "application/octet-stream", belge.OriginalFileName); // öğrencinin yüklediği özgün adla indirtir
+        }
+
+        // kilitlenen hesapların listesi
+        [HttpGet]
+        public IActionResult KilitliHesaplar()
+        {
+            var hesaplar = _context.Users
+                .Where(u => u.IsLocked) // sadece kilitli olanlar
+                .Select(u => new KilitliHesapViewModel // şifre gibi bilgiler sayfaya gitmesin diye sadece gereken alanları alıyoruz
+                {
+                    Id = u.id,
+                    Email = u.Email,
+                    YanlisDenemeSayisi = u.FailAttempts
+                })
+                .ToList();
+
+            return View(hesaplar);
+        }
+
+        // seçilen hesabın kilidini açar ve yanlış deneme sayacını sıfırlar
+        [HttpPost]
+        public IActionResult KilitAc(int id)
+        {
+            var kullanici = _context.Users.FirstOrDefault(u => u.id == id);
+            if (kullanici == null)
+            {
+                return NotFound();
+            }
+
+            kullanici.IsLocked = false;
+            kullanici.FailAttempts = 0; // sayaç sıfırlanmazsa ilk yanlış denemede tekrar kilitlenir
+            _context.SaveChanges();
+
+            TempData["Mesaj"] = kullanici.Email + " hesabının kilidi açıldı";
+            return RedirectToAction("KilitliHesaplar");
+        }
+
+        // öğrencinin bilgilerini Ek-17 ve Google Form için ortak taşıyıcı sınıfa doldurur
+        private Ek17Bilgi BilgiHazirla(Student ogrenci)
+        {
+            return new Ek17Bilgi
+            {
+                AdSoyad = ogrenci.FirstName + " " + ogrenci.LastName,
+                OgrenciNo = ogrenci.StudentNumber,
+                TcKimlikNo = ogrenci.TcKimlikNo,
+                Uyruk = ogrenci.Uyruk,
+                DogumTarihi = ogrenci.DogumTarihi.ToString("dd.MM.yyyy"),
+                Adres = ogrenci.Address,
+                Bolum = ogrenci.Department,
+                Telefon = ogrenci.PhoneNumber,
+                Eposta = ogrenci.Email
+            };
         }
     }
 }

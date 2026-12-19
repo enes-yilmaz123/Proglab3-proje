@@ -25,6 +25,16 @@ builder.Services.AddScoped<PasswordService>();
 //eğer vir sınıf v erisetiaktarici isterse bir tane oluşturur  verir
 builder.Services.AddScoped<VeriSetiAktarici>();
 
+// Ek-17 Word belgesini üreten servis controller isterse bir tane oluşturup verir
+builder.Services.AddScoped<Ek17Uretici>();
+
+// staj gün sayısını resmi tatilleri çıkararak hesaplayan servis
+builder.Services.AddScoped<StajGunHesaplayici>();
+
+// Google Form'a bilgi gönderen servis, internete istek atabilmesi için HttpClient ile kaydedilir
+builder.Services.AddHttpClient<GoogleFormGonderici>();
+
+
 
 // admin sayfası yada öğrencilerin evrak yükleme sayfası gibi korumalı sayfalara girince buraya yönlendirilir
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
