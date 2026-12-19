@@ -53,6 +53,20 @@
     <span class="badge text-bg-light border fs-6">@Model.Satirlar.Count belge</span>
 </div>
  
+@* durum Tamamlandı yapılınca Google Form gönderim sonucu bu kutularla gelir; renge ek olarak yazı da var *@
+@if (TempData["Mesaj"] is string mesaj)
+{
+    <div class="alert alert-success" role="status">
+        <strong>Başarılı:</strong> @mesaj
+    </div>
+}
+@if (TempData["Hata"] is string hataMesaji)
+{
+    <div class="alert alert-danger" role="alert">
+        <strong>Hata:</strong> @hataMesaji
+    </div>
+}
+
 @* duruma göre sekmeler: seçili sekme "active" olur, yazdığın arama sekme değişince de korunur *@
 <nav aria-label="Duruma göre filtre" class="mb-3">
     <ul class="nav nav-pills gap-1">
@@ -147,9 +161,17 @@
                                     </select>
                                     <button type="submit" class="btn btn-outline-primary btn-sm">Güncelle</button>
                                 </form>
+                                <div class="d-flex flex-wrap gap-1">
+                                    @* yüklenen belgeyi indirip inceleme; Ek-17 sadece Tamamlandı belgelerde çıkar *@
+                                    <a class="btn btn-outline-secondary btn-sm" asp-controller="Admin" asp-action="BelgeIndir" asp-route-id="@satir.Id">İndir</a>
+                                    @if (satir.Durum == DocumentStatus.Tamamlandi)
+                                    {
+                                        <a class="btn btn-outline-primary btn-sm" asp-controller="Admin" asp-action="Ek17" asp-route-id="@satir.Id">Ek-17 oluştur</a>
+                                    }
                                 <button type="button" class="btn btn-outline-danger btn-sm"
                                         data-bs-toggle="modal" data-bs-target="#silModal"
                                         data-belge-id="@satir.Id" data-belge-ad="@satir.DosyaAdi">Sil</button>
+                                </div>
                             </td>
                         </tr>
                     }
