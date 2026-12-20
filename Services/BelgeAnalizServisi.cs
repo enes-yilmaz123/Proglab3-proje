@@ -65,11 +65,31 @@ namespace StajYonetimSistemi.Services
                 {
                     // türü BelgeOkuyucu ama içinde dosyaya göre Docx Pdf ya da Ocr okuyucu var çok biçimlilik sağlıyor
                     BelgeOkuyucu okuyucu = uzanti == ".docx" ? new DocxOkuyucu() : (uzanti == ".pdf" ? new PdfOkuyucu() : new OcrOkuyucu());
-                    ocrKullanildi = okuyucu is OcrOkuyucu;
+                    bool resimMi = uzanti != ".docx" && uzanti != ".pdf";
+                    // resim el yazısıyla doldurulmuş olabilir önce HTR (yapay zeka ile okuma) denenir anahtar yoksa ya da hata verirse Windows OCR a döneriz
+                    if (resimMi && HtrOkuyucu.Kullanilabilir)
+                    {
+                        okuyucu = new HtrOkuyucu();
+                        Console.WriteLine("HTR deneniyor");
+                    }
+                    else if (resimMi)
+                    {
+                        Console.WriteLine("HTR kapalı: GEMINI_API_KEY bu pencerede ayarlı değil, OCR kullanılıyor");
+                    }
+                    ocrKullanildi = okuyucu is OcrOkuyucu || okuyucu is HtrOkuyucu;
                     Dictionary<string, string> alanlar;
                     try
                     {
-                        alanlar = okuyucu.Oku(dosyaYolu);
+                        try
+                        {
+                            alanlar = okuyucu.Oku(dosyaYolu);
+                        }
+                        catch (Exception hata) when (okuyucu is HtrOkuyucu)
+                        {
+                            Console.WriteLine("HTR başarısız oldu, OCR a dönülüyor: " + hata.GetType().Name + ": " + hata.Message); // nedeni sunucu penceresinde görmek için
+                            okuyucu = new OcrOkuyucu(); // HTR çalışmadı (internet yok, anahtar hatalı vb.) eski yönteme dön
+                            alanlar = okuyucu.Oku(dosyaYolu);
+                        }
                     }
                     catch (InvalidOperationException) when (uzanti == ".pdf")
                     {
