@@ -31,6 +31,9 @@ builder.Services.AddScoped<Ek17Uretici>();
 // staj gün sayısını resmi tatilleri çıkararak hesaplayan servis
 builder.Services.AddScoped<StajGunHesaplayici>();
 
+// belgeyi okuyup kuralları çalıştıran servis hem site hem API kullanır
+builder.Services.AddScoped<BelgeAnalizServisi>();
+
 // Google Form'a bilgi gönderen servis, internete istek atabilmesi için HttpClient ile kaydedilir
 builder.Services.AddHttpClient<GoogleFormGonderici>();
 
@@ -41,6 +44,17 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 {
     options.LoginPath = "/Auth/Login";              // giriş yapmamışsa
     options.AccessDeniedPath = "/Auth/AccessDenied"; // giriş yapmış ama rolü uygun değilse
+    // /api ile başlayan isteklerde giriş sayfasına yönlendirmek yerine 401 ya da 403 döndürüyoruz
+    options.Events.OnRedirectToLogin = ctx =>
+    {
+        if (ctx.Request.Path.StartsWithSegments("/api")) { ctx.Response.StatusCode = 401; return Task.CompletedTask; }
+        ctx.Response.Redirect(ctx.RedirectUri); return Task.CompletedTask;
+    };
+    options.Events.OnRedirectToAccessDenied = ctx =>
+    {
+        if (ctx.Request.Path.StartsWithSegments("/api")) { ctx.Response.StatusCode = 403; return Task.CompletedTask; }
+        ctx.Response.Redirect(ctx.RedirectUri); return Task.CompletedTask;
+    };
 });
 
 
