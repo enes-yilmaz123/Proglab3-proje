@@ -68,7 +68,7 @@
                             <input asp-for="PhoneNumber" class="form-control" type="tel" inputmode="tel" autocomplete="tel"
                                    pattern="\+90 [0-9]{3} [0-9]{3} [0-9]{2} [0-9]{2}" title="+90 xxx xxx xx xx biçiminde"
                                    aria-describedby="telefonIpucu" placeholder="+90 555 111 22 33" />
-                            <div id="telefonIpucu" class="form-text ipucu">+90 xxx xxx xx xx biçiminde. Sadece rakamları yazarsan kutudan çıkınca düzeltilir.</div>
+                            <div id="telefonIpucu" class="form-text ipucu">+90 xxx xxx xx xx biçiminde. Sadece rakamları yaz, +90 ve boşlukları kendisi koyar.</div>
                             <span asp-validation-for="PhoneNumber" class="text-danger"></span>
                         </div>
                     </div>
@@ -152,15 +152,21 @@
             kimlik.value = kimlik.value.replace(/\D/g, "");
         });
 
-        // telefon: kutudan çıkınca 5551112233, 05551112233 ya da 905551112233 gibi yazılanı +90 555 111 22 33 biçimine çevirir
+        // telefon: yazarken +90 ve boşlukları kendisi koyar, sadece rakam yazman yeter
+        // 5551112233, 05551112233, 905551112233 ya da yapıştırılan +90 555 111 22 33 hepsi aynı sonucu verir
         function telefonBicimle() {
-            var rakamlar = telefon.value.replace(/\D/g, "");
-            if (rakamlar.length === 12 && rakamlar.indexOf("90") === 0) { rakamlar = rakamlar.substring(2); }
-            else if (rakamlar.length === 11 && rakamlar.indexOf("0") === 0) { rakamlar = rakamlar.substring(1); }
-            if (rakamlar.length !== 10) { return; } // eksik ya da fazla yazılmışsa dokunmuyoruz, sunucu uyarır
-            telefon.value = "+90 " + rakamlar.substring(0, 3) + " " + rakamlar.substring(3, 6) + " " + rakamlar.substring(6, 8) + " " + rakamlar.substring(8, 10);
+            var rakamlar = telefon.value.replace(/\D/g, ""); // rakam dışındakileri atıyoruz
+            if (rakamlar.indexOf("90") === 0) { rakamlar = rakamlar.substring(2); } // başa gelen +90 ı biz zaten koyuyoruz
+            if (rakamlar.indexOf("0") === 0) { rakamlar = rakamlar.substring(1); } // 0555 diye başlıyorsa baştaki 0 atılır
+            rakamlar = rakamlar.substring(0, 10); // 10 haneden fazlası yazılamaz
+
+            var sonuc = "";
+            if (rakamlar.length > 0) { sonuc = "+90 " + rakamlar.substring(0, 3); }
+            if (rakamlar.length > 3) { sonuc += " " + rakamlar.substring(3, 6); }
+            if (rakamlar.length > 6) { sonuc += " " + rakamlar.substring(6, 8); }
+            if (rakamlar.length > 8) { sonuc += " " + rakamlar.substring(8, 10); }
+            telefon.value = sonuc;
         }
-        telefon.addEventListener("blur", telefonBicimle);
-        document.getElementById("bilgiFormu").addEventListener("submit", telefonBicimle);
+        telefon.addEventListener("input", telefonBicimle);
     </script>
 }
