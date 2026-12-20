@@ -47,7 +47,8 @@ namespace StajYonetimSistemi.Services
                         // hücreler başlık değer başlık değer sırasında olduğu için ikişer olarak tutuyoruz
                         for (int i = 0; i + 1 < hucreler.Count; i += 2)
                         {
-                            string baslik = hucreler[i];
+                            // gerçek şablonda İKAMETGÂH yazıyor Â harfini A ya çeviriyoruz böylece kodun aradığı İKAMETGAH başlığıyla eşleşir
+                            string baslik = hucreler[i].Replace('Â', 'A').Replace('â', 'a');
                             string deger = hucreler[i + 1];
 
                             // başlığı boş olan hücreleri atlıyoruz

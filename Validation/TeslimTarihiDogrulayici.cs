@@ -34,8 +34,8 @@ public class TeslimTarihiDogrulayici : Kural
             DateTime enErkenBaslangic = teslimTarihi.AddDays(MinGun); // bugün teslim edersek staj en erken bu günde başlayabilir
 
             return new Sonuc(false, "staj başlangıcından en az 30 gün önce teslim edilmeli",
-                "önerilen teslim tarihi en geç " + enGecTeslim.ToString("dd/MM/yyyy") +
-                " ya da staj en erken " + enErkenBaslangic.ToString("dd/MM/yyyy") + " tarihinde başlamalı");
+                "önerilen teslim tarihi en geç " + enGecTeslim.ToString("d MMMM yyyy", new CultureInfo("tr-TR")) +
+                " ya da staj en erken " + enErkenBaslangic.ToString("d MMMM yyyy", new CultureInfo("tr-TR")) + " tarihinde başlamalı");
             // üçüncü parametre Sonuc taki Uyari alanına gider
         }
 
