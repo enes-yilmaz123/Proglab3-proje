@@ -15,8 +15,8 @@ namespace StajYonetimSistemi.Services
             "DOĞUM TARİHİ", "ÖĞRETİM YILI", "ÖĞRENCİ NUMARASI", "E-POSTA ADRESİ /TELEFON NO",
             "İKAMETGAH ADRESİ", "SAĞLIK YARDIM STATÜSÜ",
             "STAJ YAPILAN YERİN", "Yurtdışı Stajımı? (E / H)", "Hizmet Alanı", "Staj Başlama Tarihi",
-            "Telefon No", "Staj Bitiş Tarihi", "Fax No", "Staj Gün Sayısı", "E-Posta Adresi",
-            "Hafta Sonu Çalışıyor mu? (E / H)", "Web Adresi", "Çalışan Sayısı", "Mühendis Sayısı",
+            "Telefon No", "Staj Bitiş Tarihi", "Fax No", "Faks No", "Staj Gün Sayısı", "E-Posta Adresi",
+            "Hafta Sonu Çalışıyor mu? (E / H)", "Hafta Sonu Çalışılıyor mu? (E / H)", "Web Adresi", "Çalışan Sayısı", "Mühendis Sayısı",
             "Ücret Alıyor mu? (E / H)", "Adres Bilgisi",
             "İŞVEREN VEYA YETKİLİNİN", "Görev / Unvanı", "İmza / Kaşe", "E-Posta adresi",
             "ÖĞRENCİNİN ONAYI / STAJ DANIŞMANI ONAYI",
@@ -40,6 +40,9 @@ namespace StajYonetimSistemi.Services
                     }
                 }
             }
+
+            // gerçek şablonda İKAMETGÂH yazıyor Â harfini A ya çeviriyoruz harf sayısı değişmediği için yerler bozulmaz
+            metin = metin.Replace('Â', 'A').Replace('â', 'a');
 
             // aramayı boşluksuz yazıda yapıyoruz böylece NO/ UYRUĞU ile NO/UYRUĞU aynı sayılır
             // yerler listesi boşluksuz yazıdaki her harfin asıl yazıdaki yerini tutar değeri sonra asıl yazıdan alacağız

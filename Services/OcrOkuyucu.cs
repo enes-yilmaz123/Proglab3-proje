@@ -44,10 +44,10 @@ namespace StajYonetimSistemi.Services
             ("Staj Başlama Tarihi", new[] { "Staj Başlama Tarihi" }),
             ("Telefon No", new[] { "Telefon No" }),
             ("Staj Bitiş Tarihi", new[] { "Staj Bitiş Tarihi" }),
-            ("Fax No", new[] { "Fax No" }),
+            ("Fax No", new[] { "Fax No", "Faks No" }),
             ("Staj Gün Sayısı", new[] { "Staj Gün Sayısı" }),
             ("E-Posta Adresi", new[] { "E-Posta Adresi" }),
-            ("Hafta Sonu Çalışıyor mu? (E / H)", new[] { "Hafta Sonu Çalışıyor", "Hafta Sonu Çalışıyor mu? (E / H)" }),
+            ("Hafta Sonu Çalışıyor mu? (E / H)", new[] { "Hafta Sonu Çalışıyor", "Hafta Sonu Çalışılıyor", "Hafta Sonu Çalışıyor mu? (E / H)" }),
             ("Web Adresi", new[] { "Web Adresi" }),
             ("Çalışan Sayısı", new[] { "Çalışan Sayısı" }),
             ("Mühendis Sayısı", new[] { "Mühendis Sayısı" }),
@@ -144,6 +144,26 @@ namespace StajYonetimSistemi.Services
                 if (kazanan.Count() > mevcutOy)
                 {
                     enIyi[anahtar] = kazanan.Key;
+                }
+            }
+            // adres bazı yöntemlerde son satırı (İlçe/İl) kaçırabiliyor bu yüzden adresi geçerli sayılan ilk yöntemden alıyoruz yoksa en uzun olanı seçiyoruz
+            var adresler = tumSonuclar.Select(d => d.GetValueOrDefault("İKAMETGAH ADRESİ", "")).Where(v => v != "").ToList();
+            if (adresler.Count > 0)
+            {
+                var adresKurali = new StajYonetimSistemi.Validation.AdresDogrulayici();
+                enIyi["İKAMETGAH ADRESİ"] = adresler.FirstOrDefault(v => adresKurali.Dogrula(v).Gecerli) ?? adresler.OrderByDescending(v => v.Length).First();
+            }
+
+            // kısa sayılar (staj gün sayısı gibi) bazı yöntemlerde hiç okunmayabiliyor bir yöntem bile okuduysa onu alıyoruz çoğunluk varsa çoğunluğu
+            foreach (var anahtar in new[] { "Staj Gün Sayısı", "Mühendis Sayısı" })
+            {
+                if (enIyi.GetValueOrDefault(anahtar, "") == "")
+                {
+                    var bulunan = tumSonuclar.Select(d => d.GetValueOrDefault(anahtar, "")).Where(v => v != "").GroupBy(v => v).OrderByDescending(g => g.Count()).FirstOrDefault();
+                    if (bulunan != null)
+                    {
+                        enIyi[anahtar] = bulunan.Key;
+                    }
                 }
             }
             return enIyi;
@@ -266,9 +286,12 @@ namespace StajYonetimSistemi.Services
             var tc = tcKelime.Value;
             double h = tc.Alt - tc.Ust;
 
+            // değer hücresinin sağ sınırı sağdaki sütunun başlığıdır örneğin BÖLÜMÜ böylece yandaki hücrenin yazıları karışmaz
+            double sagSinir = SagSutunBasligi(satirlar, tc.Sol, tc.Ust, tc.Alt + h * 5, h);
+
             var adaylar = satirlar.SelectMany(s => s.Kelimeler)
                 .Where(k => k.Ust > tc.Alt - h * 0.3 && k.Ust < tc.Alt + h * 5
-                         && k.Sol > tc.Sol - h * 2 && k.Sol < tc.Sol + h * 11
+                         && k.Sol > tc.Sol - h * 2 && k.Sol < sagSinir - 2
                          && k.Metin.Length >= 2 && k.Metin.All(c => char.IsLetter(c) && (char.IsUpper(c) || c == 'İ'))
                          && !BaslikKelimeleri.Contains(Sadelestir(k.Metin)))
                 .OrderBy(k => k.Ust).ThenBy(k => k.Sol).ToList();
@@ -276,10 +299,30 @@ namespace StajYonetimSistemi.Services
             {
                 return null;
             }
-            // sadece ilk satırdaki kelimeleri alıyoruz
-            double ilkUst = adaylar[0].Ust;
-            var ad = adaylar.Where(k => Math.Abs(k.Ust - ilkUst) < h * 1.0).OrderBy(k => k.Sol).Take(4).Select(k => k.Metin);
-            return string.Join(" ", ad);
+            // dar hücrede ad soyad alt satıra taşabilir bu yüzden ard arda gelen satırları alıyoruz bir satırdan sonra boşluk varsa duruyoruz
+            var ad = new List<string>();
+            double oncekiUst = adaylar[0].Ust;
+            foreach (var satirGrubu in adaylar.GroupBy(k => Math.Round((k.Ust - adaylar[0].Ust) / (h * 0.8))).OrderBy(g => g.Key))
+            {
+                double grupUst = satirGrubu.Min(k => k.Ust);
+                if (grupUst - oncekiUst > h * 2.2)
+                {
+                    break; // araya boşluk girdi bu yazı başka bir hücreden
+                }
+                oncekiUst = grupUst;
+                ad.AddRange(satirGrubu.OrderBy(k => k.Sol).Select(k => k.Metin));
+            }
+            return string.Join(" ", ad.Take(4));
+        }
+
+        // verilen hücrenin sağındaki ilk başlığın sol kenarını verir yoksa çok büyük bir sayı döner
+        private static double SagSutunBasligi(List<Satir> satirlar, double hucreSol, double ust, double alt, double h)
+        {
+            return satirlar
+                .Where(s => s.BaslikMi && s.Sol > hucreSol + h * 3 && s.Ust >= ust - h * 2 && s.Ust < alt)
+                .Select(s => s.Sol)
+                .DefaultIfEmpty(hucreSol + h * 11)
+                .Min();
         }
 
         // öğrenci numarasının hemen altındaki hücre ikametgah adresidir o bölgedeki kelimeleri sırayla birleştiririz
@@ -295,9 +338,19 @@ namespace StajYonetimSistemi.Services
             var n = no.Value;
             double h = n.Alt - n.Ust;
 
+            // adres hücresinin sağ sınırı sağdaki sütunun başlığıdır örneğin SAĞLIK YARDIM STATÜSÜ yazıları adrese karışmasın
+            double sagSinir = SagSutunBasligi(satirlar, n.Sol, n.Ust, n.Alt + h * 8, h);
+
+            // adres uzun olunca hücrede beş altı satıra yayılabilir alt sınır adresin altındaki ilk başlıktır (STAJ YAPILAN YERİN) yoksa 14 satır payı
+            double altSinir = satirlar
+                .Where(x => x.BaslikMi && x.Ust > n.Alt + h * 2 && x.Sag > n.Sol && x.Sol < sagSinir)
+                .Select(x => x.Ust)
+                .DefaultIfEmpty(n.Alt + h * 14)
+                .Min();
+
             var kelimeler = satirlar.SelectMany(s => s.Kelimeler)
-                .Where(k => k.Ust > n.Alt - h * 0.1 && k.Ust < n.Alt + h * 8
-                         && k.Sol > n.Sol - h * 2 && k.Sol < n.Sol + h * 11)
+                .Where(k => k.Ust > n.Alt - h * 0.1 && k.Ust < altSinir - 2
+                         && k.Sol > n.Sol - h * 2 && k.Sol < sagSinir - 2)
                 .OrderBy(k => Math.Round(k.Ust / (h * 0.8))).ThenBy(k => k.Sol).Select(k => k.Metin).ToList();
             if (kelimeler.Count < 3)
             {
