@@ -1,0 +1,141 @@
+@model StajYonetimSistemi.ViewModels.OgrenciBilgiViewModel
+@{
+    ViewData["Title"] = "Bilgilerim";
+    string bugun = DateTime.Today.ToString("yyyy-MM-dd"); // doğum tarihi bugünden sonra seçilemesin diye
+}
+
+@* kutuların altındaki biçim örneklerini normal ipucu yazısından daha küçük gösterir *@
+<style>
+    .ipucu { font-size: 0.75rem; }
+</style>
+
+@* öğrencinin Ek-16'da yazan bilgilerini elle girip kaydettiği sayfa, bu bilgiler yüklenen belgeyle karşılaştırılır *@
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-7">
+        <div class="mb-3 belir">
+            <h1 class="h3 mb-1">Bilgilerim</h1>
+            <p class="text-muted mb-0">Ek-16'da yazan bilgileri gir. Yüklediğin belgedeki bilgiler bunlarla karşılaştırılır. Tüm alanlar zorunludur.</p>
+        </div>
+
+        @* kayıt başarılıysa yeşil kutu; renge ek olarak "Başarılı" yazısı var *@
+        @if (TempData["Mesaj"] is string mesaj)
+        {
+            <div class="alert alert-success" role="status">
+                <strong>Başarılı:</strong> @mesaj
+            </div>
+        }
+
+        @* en az bir alan hatalıysa üstte kısa bir uyarı; ayrıntı her kutunun altında yazar *@
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="alert alert-danger" role="alert">
+                <strong>Hata:</strong> Bazı bilgiler kaydedilemedi, kırmızı yazıları kontrol et.
+            </div>
+        }
+
+        <div class="card shadow-sm belir belir-1">
+            <div class="card-body p-4">
+                <form asp-controller="OgrenciBilgi" asp-action="Index" method="post" id="bilgiFormu">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="Uyruk" class="form-label">Uyruk</label>
+                            <input asp-for="Uyruk" class="form-control" autocomplete="off" list="uyrukListesi" aria-describedby="uyrukIpucu" placeholder="T.C." />
+                            <datalist id="uyrukListesi">
+                                <option value="T.C."></option>
+                            </datalist>
+                            <div id="uyrukIpucu" class="form-text ipucu">T.C. vatandaşıysan T.C. yaz, yabancıysan ülkeni yaz. Örnek: T.C. ya da Azerbaycan</div>
+                            <span asp-validation-for="Uyruk" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="TcKimlikNo" class="form-label">T.C. Kimlik No / Yabancı Kimlik No</label>
+                            <input asp-for="TcKimlikNo" class="form-control" inputmode="numeric" autocomplete="off" maxlength="11"
+                                   pattern="[0-9]{11}" title="11 haneli, sadece rakam" aria-describedby="kimlikIpucu" />
+                            <div id="kimlikIpucu" class="form-text ipucu">11 haneli, sadece rakam. T.C. kimlik no 0 ile başlayamaz.</div>
+                            <span asp-validation-for="TcKimlikNo" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="DogumTarihi" class="form-label">Doğum Tarihi</label>
+                            <input asp-for="DogumTarihi" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" autocomplete="bday"
+                                   min="1900-01-01" max="@bugun" aria-describedby="dogumIpucu" />
+                            <div id="dogumIpucu" class="form-text ipucu">Takvimden seç ya da gün.ay.yıl yaz. Örnek: 15.03.2003</div>
+                            <span asp-validation-for="DogumTarihi" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="PhoneNumber" class="form-label">Telefon</label>
+                            <input asp-for="PhoneNumber" class="form-control" type="tel" inputmode="tel" autocomplete="tel"
+                                   pattern="\+90 [0-9]{3} [0-9]{3} [0-9]{2} [0-9]{2}" title="+90 xxx xxx xx xx biçiminde"
+                                   aria-describedby="telefonIpucu" placeholder="+90 555 111 22 33" />
+                            <div id="telefonIpucu" class="form-text ipucu">+90 xxx xxx xx xx biçiminde. Sadece rakamları yazarsan kutudan çıkınca düzeltilir.</div>
+                            <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Department" class="form-label">Bölüm</label>
+                        <input asp-for="Department" class="form-control" autocomplete="off" aria-describedby="bolumIpucu" placeholder="Bilgisayar Mühendisliği" />
+                        <div id="bolumIpucu" class="form-text ipucu">Bölümünün tam adını yaz. Örnek: Bilgisayar Mühendisliği</div>
+                        <span asp-validation-for="Department" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Address" class="form-label">İkametgah Adresi</label>
+                        <textarea asp-for="Address" class="form-control" rows="3" autocomplete="street-address" aria-describedby="adresIpucu"
+                                  placeholder="Örnek Mah. Deneme Sok. No: 5 Daire No: 3 İzmit/Kocaeli"></textarea>
+                        <div id="adresIpucu" class="form-text ipucu">
+                            Şu sırayla yaz: mahalle, cadde/sokak, bina no, daire no, ilçe/il.
+                            Bina no için <strong>No:</strong>, daire no için <strong>Daire No:</strong> yaz, ilçe ve ili <strong>/</strong> ile ayır.
+                            Örnek: Örnek Mah. Deneme Sok. No: 5 Daire No: 3 İzmit/Kocaeli
+                        </div>
+                        <span asp-validation-for="Address" class="text-danger"></span>
+                    </div>
+
+                    <div class="d-flex justify-content-end">
+                        <button type="submit" class="btn btn-primary">Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        var uyruk = document.getElementById("Uyruk");
+        var kimlik = document.getElementById("TcKimlikNo");
+        var kimlikIpucu = document.getElementById("kimlikIpucu");
+        var telefon = document.getElementById("PhoneNumber");
+
+        // uyruğa göre kimlik numarası ipucu değişir: T.C. için 0 ile başlamaz, yabancı için 99 ile başlar
+        function kimlikIpucuGuncelle() {
+            var yazi = uyruk.value.replace(/\./g, "").trim().toLocaleUpperCase("tr-TR");
+            if (yazi === "") {
+                kimlikIpucu.textContent = "11 haneli, sadece rakam. Önce uyruğunu yaz.";
+            } else if (yazi === "TC" || yazi === "TÜRKİYE") {
+                kimlikIpucu.textContent = "11 haneli, sadece rakam. T.C. kimlik no 0 ile başlayamaz.";
+            } else {
+                kimlikIpucu.textContent = "11 haneli, sadece rakam. Yabancı kimlik no 99 ile başlamalı.";
+            }
+        }
+        uyruk.addEventListener("input", kimlikIpucuGuncelle);
+        kimlikIpucuGuncelle();
+
+        // kimlik kutusuna rakam dışında bir şey yazılamaz
+        kimlik.addEventListener("input", function () {
+            kimlik.value = kimlik.value.replace(/\D/g, "");
+        });
+
+        // telefon: kutudan çıkınca 5551112233, 05551112233 ya da 905551112233 gibi yazılanı +90 555 111 22 33 biçimine çevirir
+        function telefonBicimle() {
+            var rakamlar = telefon.value.replace(/\D/g, "");
+            if (rakamlar.length === 12 && rakamlar.indexOf("90") === 0) { rakamlar = rakamlar.substring(2); }
+            else if (rakamlar.length === 11 && rakamlar.indexOf("0") === 0) { rakamlar = rakamlar.substring(1); }
+            if (rakamlar.length !== 10) { return; } // eksik ya da fazla yazılmışsa dokunmuyoruz, sunucu uyarır
+            telefon.value = "+90 " + rakamlar.substring(0, 3) + " " + rakamlar.substring(3, 6) + " " + rakamlar.substring(6, 8) + " " + rakamlar.substring(8, 10);
+        }
+        telefon.addEventListener("blur", telefonBicimle);
+        document.getElementById("bilgiFormu").addEventListener("submit", telefonBicimle);
+    </script>
+}

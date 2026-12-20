@@ -52,6 +52,11 @@
                                    aria-current="@(Burada("GoogleForm", "Index") ? "page" : null)"
                                    asp-controller="GoogleForm" asp-action="Index">Google Form</a>
                             </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark @(Burada("OgrenciBilgi", "Index") ? "fw-semibold" : "")"
+                                   aria-current="@(Burada("OgrenciBilgi", "Index") ? "page" : null)"
+                                   asp-controller="OgrenciBilgi" asp-action="Index">Bilgilerim</a>
+                            </li>
                         }
                         else if (User.IsInRole("ROLE_ADMIN"))
                         {
