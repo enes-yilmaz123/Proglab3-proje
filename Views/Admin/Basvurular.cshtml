@@ -170,7 +170,8 @@
                                     }
                                 <button type="button" class="btn btn-outline-danger btn-sm"
                                         data-bs-toggle="modal" data-bs-target="#silModal"
-                                        data-belge-id="@satir.Id" data-belge-ad="@satir.DosyaAdi">Sil</button>
+                                        data-belge-id="@satir.Id" data-belge-ad="@satir.DosyaAdi"
+                                        data-tamamlandi="@(satir.Durum == DocumentStatus.Tamamlandi ? "1" : "0")">Sil</button>
                                 </div>
                             </td>
                         </tr>
@@ -215,6 +216,7 @@
                 <div class="modal-body">
                     <input type="hidden" name="id" id="silBelgeId" />
                     <p class="mb-1"><strong id="silBelgeAd"></strong> belgesi silinecek.</p>
+                    <p id="silTamamUyari" class="text-danger small mb-1" hidden><strong>Dikkat:</strong> Bu belge Tamamlandı durumunda. Yine de silinsin mi?</p>
                     <p class="text-muted small mb-0">Bu işlem geri alınamaz.</p>
                 </div>
                 <div class="modal-footer">
@@ -234,6 +236,7 @@
             var dugme = olay.relatedTarget;
             document.getElementById("silBelgeId").value = dugme.getAttribute("data-belge-id");
             document.getElementById("silBelgeAd").textContent = dugme.getAttribute("data-belge-ad");
+            document.getElementById("silTamamUyari").hidden = dugme.getAttribute("data-tamamlandi") !== "1";
         });
     </script>
 }
