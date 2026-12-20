@@ -248,6 +248,8 @@ namespace StajYonetimSistemi.Services
                     }
                     // belgedeki bilgiyi kayıtlı öğrencinin bilgisiyle karşılaştırıyoruz
                     var farklar = karsilastirici.Karsilastir(bilgi, ogrenci, ocrKullanildi);
+                    // Uyarı ile başlayan satırlar karşılaştırılamayan alanlardır gerçek uyuşmazlık sayılmaz belgeyi hatalı yapmaz
+                    bool gercekFarkVar = farklar.Any(f => !f.StartsWith("Uyarı"));
                     if (farklar.Count == 0)
                     {
                         rapor.Add("Kayıt karşılaştırması: geçerli"); // hiç fark yoksa bunu yazıyoruz
@@ -258,7 +260,10 @@ namespace StajYonetimSistemi.Services
                         {
                             rapor.Add(fark);
                         }
-                        hataVar = true; // uyuşmazlık varsa belge hatalı sayılır
+                        if (gercekFarkVar)
+                        {
+                            hataVar = true; // uyuşmazlık varsa belge hatalı sayılır
+                        }
                     }
                     okundu = true;
                 }

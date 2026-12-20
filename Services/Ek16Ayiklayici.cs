@@ -25,6 +25,11 @@ namespace StajYonetimSistemi.Services
             bilgi.StajBaslangic = DegerAl(alanlar, "Staj Başlama Tarihi");
             bilgi.StajBitis = DegerAl(alanlar, "Staj Bitiş Tarihi");
             bilgi.Adres = DegerAl(alanlar, "İKAMETGAH ADRESİ");
+            // bu dört alan öğrencinin Bilgilerim sayfasında girdikleriyle karşılaştırılır
+            bilgi.Bolum = DegerAl(alanlar, "BÖLÜMÜ");
+            bilgi.DogumTarihi = DegerAl(alanlar, "DOĞUM TARİHİ");
+            bilgi.OncekiStajGunu = DegerAl(alanlar, "DAHA ÖNCE YAPTIĞI STAJ GÜN SAYISI");
+            bilgi.SaglikYardimi = DegerAl(alanlar, "SAĞLIK YARDIM STATÜSÜ");
             bilgi.StajGunSayisi = DegerAl(alanlar, "Staj Gün Sayısı");
             bilgi.MuhendisSayisi = DegerAl(alanlar, "Mühendis Sayısı");
 

@@ -9,7 +9,11 @@ namespace StajYonetimSistemi.Services
         public string OgrenciNo { get; set; } = "";
         public string Telefon { get; set; } = "";
         public string Eposta { get; set; } = "";
-        public string Adres { get; set; } = ""; 
+        public string Adres { get; set; } = "";
+        public string Bolum { get; set; } = ""; // belgedeki BÖLÜMÜ hücresi
+        public string DogumTarihi { get; set; } = ""; // belgede 15/03/2003 gibi yazılır karşılaştırırken tarihe çeviriyoruz
+        public string OncekiStajGunu { get; set; } = ""; // daha önce yaptığı staj gün sayısı
+        public string SaglikYardimi { get; set; } = ""; // sağlık yardım statüsü belgede nasıl yazıldıysa öyle tutuyoruz
         public string OgretimYili { get; set; } = ""; 
         public string StajBaslangic { get; set; } = ""; 
         public string StajBitis { get; set; } = ""; 
