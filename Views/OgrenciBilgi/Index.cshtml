@@ -92,6 +92,31 @@
                         <span asp-validation-for="Address" class="text-danger"></span>
                     </div>
 
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label asp-for="OgretimYili" class="form-label">Öğretim Yılı</label>
+                            <input asp-for="OgretimYili" class="form-control" autocomplete="off" aria-describedby="ogretimIpucu" placeholder="2025/2026 Bahar" />
+                            <div id="ogretimIpucu" class="form-text ipucu">Yıl ve yarıyıl. Örnek: 2025/2026 Bahar (yarıyıl Güz ya da Bahar)</div>
+                            <span asp-validation-for="OgretimYili" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="OncekiStajGunu" class="form-label">Daha Önce Yaptığı Staj Gün Sayısı</label>
+                            <input asp-for="OncekiStajGunu" type="number" min="0" max="300" step="1" class="form-control" inputmode="numeric" aria-describedby="oncekiStajIpucu" />
+                            <div id="oncekiStajIpucu" class="form-text ipucu">Daha önce staj yapmadıysan 0 yaz. Örnek: 20</div>
+                            <span asp-validation-for="OncekiStajGunu" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="SaglikYardimi" class="form-label">Sağlık Yardımı Statüsü</label>
+                            <select asp-for="SaglikYardimi" class="form-select" aria-describedby="saglikIpucu">
+                                <option value="">Seçiniz</option>
+                                <option value="true">Evet</option>
+                                <option value="false">Hayır</option>
+                            </select>
+                            <div id="saglikIpucu" class="form-text ipucu">Sağlık yardımı alıyorsan Evet, almıyorsan Hayır seç.</div>
+                            <span asp-validation-for="SaglikYardimi" class="text-danger"></span>
+                        </div>
+                    </div>
+
                     <div class="d-flex justify-content-end">
                         <button type="submit" class="btn btn-primary">Kaydet</button>
                     </div>

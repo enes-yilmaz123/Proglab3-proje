@@ -36,7 +36,10 @@ namespace StajYonetimSistemi.Controllers
                 DogumTarihi = ogrenci.DogumTarihi == default ? null : ogrenci.DogumTarihi, // hiç girilmemişse kutu boş gelsin
                 Address = ogrenci.Address,
                 Department = ogrenci.Department,
-                PhoneNumber = ogrenci.PhoneNumber
+                PhoneNumber = ogrenci.PhoneNumber,
+                OgretimYili = ogrenci.Ek16TeslimYili,
+                OncekiStajGunu = ogrenci.StajGunu,
+                SaglikYardimi = ogrenci.SaglikYaridimiVarMi
             });
         }
 
@@ -71,6 +74,7 @@ namespace StajYonetimSistemi.Controllers
             HataEkle(nameof(formInfo.TcKimlikNo), kimlikKurali.Dogrula(formInfo.TcKimlikNo.Trim()));
             HataEkle(nameof(formInfo.PhoneNumber), new TelefonDogrulayici().Dogrula(formInfo.PhoneNumber.Trim()));
             HataEkle(nameof(formInfo.Address), new AdresDogrulayici().Dogrula(formInfo.Address));
+            HataEkle(nameof(formInfo.OgretimYili), new OgretimYiliDogrulayici().Dogrula(formInfo.OgretimYili)); // 2025/2026 Bahar biçimi
 
             // doğum tarihi bugünden sonra ya da 1900 den önce olamaz tarayıcı kutusunu atlayan istekler için sunucuda da kontrol ediyoruz
             if (formInfo.DogumTarihi!.Value.Date > DateTime.Today || formInfo.DogumTarihi.Value.Year < 1900)
@@ -90,6 +94,9 @@ namespace StajYonetimSistemi.Controllers
             ogrenci.Address = formInfo.Address.Trim();
             ogrenci.Department = formInfo.Department.Trim();
             ogrenci.PhoneNumber = formInfo.PhoneNumber.Trim();
+            ogrenci.Ek16TeslimYili = formInfo.OgretimYili.Trim();
+            ogrenci.StajGunu = formInfo.OncekiStajGunu!.Value; // Required kontrolünden geçtiği için boş olamaz
+            ogrenci.SaglikYaridimiVarMi = formInfo.SaglikYardimi!.Value;
             _context.SaveChanges();
 
             TempData["Mesaj"] = "Bilgilerin kaydedildi";
