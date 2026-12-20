@@ -44,8 +44,10 @@ namespace StajYonetimSistemi.Controllers
             // hata mesajınıda ModelState ye atar 
             if (!ModelState.IsValid)
             {
-                return View(formInfo);// kullanıcıya aynı sayfayı kendi yazdığı verilerle tekrar gösterir form info zaten loginviewmodel olduğu için 
+                return View(formInfo);// kullanıcıya aynı sayfayı kendi yazdığı verilerle tekrar gösterir form info zaten loginviewmodel olduğu için
             }
+
+            formInfo.Email = formInfo.Email.Trim().ToLowerInvariant(); // e-postayı küçük harfe çeviriyoruz, büyük küçük harf farkı giriş yapmayı engellemesin
 
             // data base de user tablosundaki e maili eşleşen ilk maili bulur yoksa null döner
             var user = _context.Users.FirstOrDefault(u => u.Email == formInfo.Email);
@@ -152,6 +154,8 @@ namespace StajYonetimSistemi.Controllers
             {
                 return View(formInfo);
             }
+
+            formInfo.Email = formInfo.Email.Trim().ToLowerInvariant(); // kayıtta da küçük harfe çeviriyoruz, veri tabanında hep aynı biçimde dursun
 
             // admin veri seti yüklediyse öğrenci satırı tabloda zaten var ama şifresi boş
             // eposta ve öğrenci numarası formdakiyle aynı olan şifresi boş satırı arıyoruz

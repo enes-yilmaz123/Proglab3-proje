@@ -38,7 +38,7 @@ namespace StajYonetimSistemi.Services
                     continue;
                 }
                 
-                string email = alan[9].Trim(); // boşlukları siler
+                string email = alan[9].Trim().ToLowerInvariant(); // boşlukları siler ve küçük harfe çevirir
                 string ogrenciNo = alan[3].Trim();
 
                 // yazıyı tarihe çevirmeey çalışşır başarırsa true döner
