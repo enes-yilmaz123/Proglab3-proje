@@ -12,15 +12,17 @@ namespace StajYonetimSistemi.Controllers
     {
         private readonly StajDbContext _context; // veri tabanına erişim için
         private readonly VeriSetiAktarici _aktarici; // csv veri setini okuyup öğrencileri kaydeden servis
-        private readonly Ek17Uretici _ek17Uretici; // Ek-17 Word belgesini üreten servis
+        private readonly Ek17Uretici _ek17Uretici; // Ek-17 Excel listesini üreten servis
+        private readonly BelgeBilgiOkuyucu _belgeOkuyucu; // kayıtlı Ek-16 dosyasından staj bilgilerini yeniden okuyan servis
         private readonly PasswordService _sifreci; // şifreyi hashleyen servis
         private readonly string _uploadsKlasoru; // yüklenen dosyaların durduğu klasör
         private readonly GoogleFormGonderici _formGonderici; // bilgileri Google Form'a gönderen servis
-        public AdminController(StajDbContext context, VeriSetiAktarici aktarici, Ek17Uretici ek17Uretici , PasswordService sifreci , IWebHostEnvironment ortam , GoogleFormGonderici formGonderici) // program cs deki kurallara göre controller oluşturulurken otomatik doldurulur
+        public AdminController(StajDbContext context, VeriSetiAktarici aktarici, Ek17Uretici ek17Uretici , PasswordService sifreci , IWebHostEnvironment ortam , GoogleFormGonderici formGonderici , BelgeBilgiOkuyucu belgeOkuyucu) // program cs deki kurallara göre controller oluşturulurken otomatik doldurulur
         {
             _context = context;
             _aktarici = aktarici;
             _ek17Uretici = ek17Uretici;
+            _belgeOkuyucu = belgeOkuyucu;
             _sifreci = sifreci;
             _uploadsKlasoru = Path.Combine(ortam.ContentRootPath, "uploads"); // uploads klasörünün tam yolu
             _formGonderici = formGonderici;
@@ -187,7 +189,7 @@ namespace StajYonetimSistemi.Controllers
             return RedirectToAction("Basvurular"); // listeye geri dön
         }
 
-        // tamamlanan bir belgenin sahibi için Ek-17 Word belgesi üretip indirtir
+        // tamamlanan bir belgenin sahibi için Ek-17 Excel listesi üretip indirtir
         [HttpGet] // veri değiştirmiyor sadece dosya veriyor o yüzden GET
         public IActionResult Ek17(int id)
         {
@@ -210,8 +212,35 @@ namespace StajYonetimSistemi.Controllers
 
             var bilgi = BilgiHazirla(ogrenci); // öğrenci bilgilerini taşıyıcı sınıfa doldurur
 
-            byte[] dosya = _ek17Uretici.Uret(bilgi); // Word dosyasını bayt dizisi olarak üretir
-            return File(dosya, "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "Ek-17-" + ogrenci.StudentNumber + ".docx");
+            // staj tarihleri gün sayısı işletme gibi bilgiler öğrenci kaydında yok yüklenen Ek-16 dosyasından yeniden okunur
+            var ek16 = _belgeOkuyucu.Oku(Path.Combine(_uploadsKlasoru, belge.StoredPath));
+            if (ek16 != null)
+            {
+                bilgi.OgretimYili = ek16.OgretimYili;
+                bilgi.StajBaslangic = TarihiNoktaliYaz(ek16.StajBaslangic);
+                bilgi.StajBitis = TarihiNoktaliYaz(ek16.StajBitis);
+                bilgi.StajGunSayisi = ek16.StajGunSayisi;
+                bilgi.Yurtdisi = ek16.Yurtdisi;
+                bilgi.IsletmeAdi = ek16.IsletmeAdi;
+                bilgi.IsletmeAdresi = ek16.IsletmeAdresi;
+                if (ek16.SaglikYardimi.Trim() != "")
+                {
+                    bilgi.SaglikYardimi = ek16.SaglikYardimi.Trim(); // Ek-17 şablonu Ek-16 da işaretlenen rakamı ister
+                }
+            }
+
+            byte[] dosya = _ek17Uretici.Uret(new List<Ek17Bilgi> { bilgi }); // Excel dosyasını bayt dizisi olarak üretir
+            return File(dosya, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Ek-17-" + ogrenci.StudentNumber + ".xlsx");
+        }
+
+        // belgedeki 01/02/2027 gibi tarihi 01.02.2027 yapar tarih okunamazsa olduğu gibi bırakır
+        private string TarihiNoktaliYaz(string tarih)
+        {
+            if (DateTime.TryParseExact(tarih.Trim(), "dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out DateTime sonuc))
+            {
+                return sonuc.ToString("dd.MM.yyyy");
+            }
+            return tarih.Trim();
         }
         // giriş yapmış bir admin başka bir admin hesabı oluşturabilir
         [HttpGet]
@@ -303,10 +332,13 @@ namespace StajYonetimSistemi.Controllers
             return new Ek17Bilgi
             {
                 AdSoyad = ogrenci.FirstName + " " + ogrenci.LastName,
+                Adi = ogrenci.FirstName,
+                Soyadi = ogrenci.LastName,
+                SaglikYardimi = ogrenci.SaglikYaridimiVarMi ? "Evet" : "Hayır", // Ek-16 okunabilirse oradaki rakamla değişir
                 OgrenciNo = ogrenci.StudentNumber,
                 TcKimlikNo = ogrenci.TcKimlikNo,
                 Uyruk = ogrenci.Uyruk,
-                DogumTarihi = ogrenci.DogumTarihi.ToString("dd.MM.yyyy"),
+                DogumTarihi = ogrenci.DogumTarihi == default ? "" : ogrenci.DogumTarihi.ToString("dd.MM.yyyy"), // tarih hiç girilmemişse 01.01.0001 yerine boş gider
                 Adres = ogrenci.Address,
                 Bolum = ogrenci.Department,
                 Telefon = ogrenci.PhoneNumber,

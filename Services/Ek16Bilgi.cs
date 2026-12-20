@@ -19,6 +19,9 @@ namespace StajYonetimSistemi.Services
         public string StajBitis { get; set; } = ""; 
         public string StajGunSayisi { get; set; } = "";
         public string MuhendisSayisi { get; set; } = "";
+        public string IsletmeAdi { get; set; } = ""; // staj yapılan yerin adı Ek-17 de işletme adı olarak kullanılır
+        public string IsletmeAdresi { get; set; } = ""; // staj yapılan yerin adresi
+        public string Yurtdisi { get; set; } = ""; // Yurtdışı Stajımı? E ya da H
         public string OgrenciOnay { get; set; } = ""; 
         public string DanismanOnay { get; set; } = "";
         public string IsverenAd { get; set; } = "";

@@ -19,8 +19,13 @@ namespace StajYonetimSistemi.Services
         private static readonly DateTime[] DiniTatiller =
         {
             new DateTime(2026, 3, 20), new DateTime(2026, 3, 21), new DateTime(2026, 3, 22), // ramazan bayramı 2026
-            new DateTime(2026, 5, 27), new DateTime(2026, 5, 28), new DateTime(2026, 5, 29), new DateTime(2026, 5, 30) // kurban bayramı 2026
+            new DateTime(2026, 5, 27), new DateTime(2026, 5, 28), new DateTime(2026, 5, 29), new DateTime(2026, 5, 30), // kurban bayramı 2026
+            new DateTime(2027, 3, 9), new DateTime(2027, 3, 10), new DateTime(2027, 3, 11), // ramazan bayramı 2027 (Diyanet takvimi, arife 8 Mart)
+            new DateTime(2027, 5, 16), new DateTime(2027, 5, 17), new DateTime(2027, 5, 18), new DateTime(2027, 5, 19) // kurban bayramı 2027 (arife 15 Mayıs)
         };
+
+        // dini bayramların tanımlı olduğu yıllar buna göre uyarı veriyoruz yeni yıl eklenince buraya da eklenmeli
+        public static readonly int[] DiniTatilYillari = { 2026, 2027 };
 
         // başlangıç ve bitiş dahil, seçilen günlerden tatil olmayanların sayısını döndürür
         public int Hesapla(DateTime baslangic, DateTime bitis, List<DayOfWeek> calisilanGunler)

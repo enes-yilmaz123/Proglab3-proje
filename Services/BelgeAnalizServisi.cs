@@ -170,10 +170,10 @@ namespace StajYonetimSistemi.Services
                     {
                         hataVar = true;
                     }
-                    if (formBaslangic.Year != 2026 || formBitis.Year != 2026)
+                    if (!StajGunHesaplayici.DiniTatilYillari.Contains(formBaslangic.Year) || !StajGunHesaplayici.DiniTatilYillari.Contains(formBitis.Year))
                     {
-                        // dini bayramlar sadece 2026 için tanımlı başka yıl için hesap eksik olabilir
-                        rapor.Add("Uyarı: dini bayram tarihleri sadece 2026 için tanımlı, staj gün sayısı eksik hesaplanmış olabilir");
+                        // dini bayramlar sadece listedeki yıllar için tanımlı başka yıl için hesap eksik olabilir
+                        rapor.Add("Uyarı: dini bayram tarihleri sadece " + string.Join(" ve ", StajGunHesaplayici.DiniTatilYillari) + " için tanımlı, staj gün sayısı eksik hesaplanmış olabilir");
                     }
 
                     // mühendis sayısı formdan gelir 1 den küçükse hata 1-4 arası uyarı mezun olunan bölüm de yazılmalı

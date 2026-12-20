@@ -25,8 +25,11 @@ builder.Services.AddScoped<PasswordService>();
 //eğer vir sınıf v erisetiaktarici isterse bir tane oluşturur  verir
 builder.Services.AddScoped<VeriSetiAktarici>();
 
-// Ek-17 Word belgesini üreten servis controller isterse bir tane oluşturup verir
+// Ek-17 Excel listesini üreten servis controller isterse bir tane oluşturup verir
 builder.Services.AddScoped<Ek17Uretici>();
+
+// Ek-17 üretirken kayıtlı Ek-16 dosyasından staj bilgilerini yeniden okuyan servis
+builder.Services.AddScoped<BelgeBilgiOkuyucu>();
 
 // staj gün sayısını resmi tatilleri çıkararak hesaplayan servis
 builder.Services.AddScoped<StajGunHesaplayici>();

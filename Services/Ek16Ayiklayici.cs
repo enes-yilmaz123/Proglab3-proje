@@ -32,6 +32,10 @@ namespace StajYonetimSistemi.Services
             bilgi.SaglikYardimi = DegerAl(alanlar, "SAĞLIK YARDIM STATÜSÜ");
             bilgi.StajGunSayisi = DegerAl(alanlar, "Staj Gün Sayısı");
             bilgi.MuhendisSayisi = DegerAl(alanlar, "Mühendis Sayısı");
+            // staj yapılan yer bilgileri Ek-17 listesine işletme adı adresi olarak yazılır
+            bilgi.IsletmeAdi = DegerAl(alanlar, "Adı");
+            bilgi.IsletmeAdresi = DegerAl(alanlar, "Adres Bilgisi");
+            bilgi.Yurtdisi = DegerAl(alanlar, "Yurtdışı Stajımı? (E / H)");
 
             // 6.4 onay alanları işveren bilgileri docx te ayrı hücrelerde pdf de başlıkların arasında geliyor
             bilgi.OnayOkunamadi = alanlar.ContainsKey("ONAY OKUNAMADI");
