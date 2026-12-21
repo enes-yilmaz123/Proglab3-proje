@@ -154,25 +154,21 @@ namespace StajYonetimSistemi.Controllers
                     {
                         var formBilgisi = BilgiHazirla(ogrenci); // önce öğrenci kaydındaki bilgiler (belge okunamazsa bunlar gider)
                         var ek16 = BelgeBilgisiniEkle(formBilgisi, belge.StoredPath); // staj tarihleri işletme gibi belge bilgileri
-                        string farkMesaji = "";
                         if (ek16 != null)
                         {
                             BelgedekiKisiselBilgileriYaz(formBilgisi, ek16); // belgede yazan kişisel bilgiler kayıttakinin yerine geçer
-                            // belgedeki bilgi Bilgilerim sayfasındakinden farklıysa admin görsün Uyarı ile başlayanlar gerçek fark sayılmaz
+                            // belgedeki bilgi Bilgilerim sayfasındakinden farklıysa o alanın yanına forma not düşülür Uyarı ile başlayanlar gerçek fark sayılmaz
                             var farklar = _karsilastirici.Karsilastir(ek16, ogrenci).Where(f => !f.StartsWith("Uyarı")).ToList();
-                            if (farklar.Count > 0)
-                            {
-                                farkMesaji = " Uyarı: belgedeki bilgiler Bilgilerim sayfasındakinden farklı (forma belgedeki bilgiler gitti): " + string.Join("; ", farklar);
-                            }
+                            UyusmayanlariIsaretle(formBilgisi, ogrenci, farklar);
                         }
                         var sonuc = await _formGonderici.Gonder(ogrenci.GoogleFormUrl, formBilgisi);
                         if (sonuc.Gecerli)
                         {
-                            TempData["Mesaj"] = "Belge tamamlandı ve belgedeki bilgiler Google Form'a gönderildi." + farkMesaji;
+                            TempData["Mesaj"] = "Belge tamamlandı ve belgedeki bilgiler Google Form'a gönderildi";
                         }
                         else
                         {
-                            TempData["Hata"] = "Belge tamamlandı ancak forma gönderilemedi: " + sonuc.Mesaj + farkMesaji;
+                            TempData["Hata"] = "Belge tamamlandı ancak forma gönderilemedi: " + sonuc.Mesaj;
                         }
                     }
                 }
@@ -253,6 +249,28 @@ namespace StajYonetimSistemi.Controllers
                 bilgi.SaglikYardimi = ek16.SaglikYardimi.Trim(); // Ek-17 şablonu Ek-16 da işaretlenen rakamı ister
             }
             return ek16; // çağıran belgedeki bilgilerle başka işler de yapabilsin
+        }
+
+        // belgedeki bilgi Bilgilerim sayfasındakinden farklıysa forma giden değerin yanına kayıttaki değeri yazar örnek: 05551112233 (UYUŞMUYOR - Bilgilerim sayfasında: +90 555 111 22 33)
+        // hangi alanın farklı olduğunu karşılaştırıcının fark mesajlarının başlığından anlıyoruz
+        private void UyusmayanlariIsaretle(Ek17Bilgi bilgi, Student ogrenci, List<string> farklar)
+        {
+            string Isaretle(string baslik, string deger, string kayitli)
+            {
+                bool fark = farklar.Any(f => f.StartsWith(baslik));
+                return fark ? deger + " (UYUŞMUYOR - Bilgilerim sayfasında: " + kayitli + ")" : deger;
+            }
+
+            bilgi.AdSoyad = Isaretle("Ad soyad", bilgi.AdSoyad, ogrenci.FirstName + " " + ogrenci.LastName);
+            bilgi.OgrenciNo = Isaretle("Öğrenci numarası", bilgi.OgrenciNo, ogrenci.StudentNumber);
+            bilgi.Eposta = Isaretle("E-posta", bilgi.Eposta, ogrenci.Email);
+            bilgi.TcKimlikNo = Isaretle("T.C. kimlik no", bilgi.TcKimlikNo, ogrenci.TcKimlikNo);
+            bilgi.Uyruk = Isaretle("Uyruk", bilgi.Uyruk, ogrenci.Uyruk);
+            bilgi.Telefon = Isaretle("Telefon", bilgi.Telefon, ogrenci.PhoneNumber);
+            bilgi.Adres = Isaretle("Adres", bilgi.Adres, ogrenci.Address);
+            bilgi.Bolum = Isaretle("Bölüm", bilgi.Bolum, ogrenci.Department);
+            bilgi.DogumTarihi = Isaretle("Doğum tarihi", bilgi.DogumTarihi, ogrenci.DogumTarihi == default ? "" : ogrenci.DogumTarihi.ToString("dd.MM.yyyy"));
+            bilgi.OgretimYili = Isaretle("Öğretim yılı", bilgi.OgretimYili, ogrenci.Ek16TeslimYili);
         }
 
         // belgede boş olmayan kişisel bilgileri forma gidecek bilginin üstüne yazar belgede boş olan alan kayıttaki değerle kalır
