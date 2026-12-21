@@ -29,13 +29,13 @@ namespace StajYonetimSistemi.Services
             bilgi.Bolum = DegerAl(alanlar, "BÖLÜMÜ");
             bilgi.DogumTarihi = DegerAl(alanlar, "DOĞUM TARİHİ");
             bilgi.OncekiStajGunu = DegerAl(alanlar, "DAHA ÖNCE YAPTIĞI STAJ GÜN SAYISI");
-            bilgi.SaglikYardimi = DegerAl(alanlar, "SAĞLIK YARDIM STATÜSÜ");
+            bilgi.SaglikYardimi = SaglikTemizle(DegerAl(alanlar, "SAĞLIK YARDIM STATÜSÜ"));
             bilgi.StajGunSayisi = DegerAl(alanlar, "Staj Gün Sayısı");
             bilgi.MuhendisSayisi = DegerAl(alanlar, "Mühendis Sayısı");
             // staj yapılan yer bilgileri Ek-17 listesine işletme adı adresi olarak yazılır
             bilgi.IsletmeAdi = DegerAl(alanlar, "Adı");
             bilgi.IsletmeAdresi = DegerAl(alanlar, "Adres Bilgisi");
-            bilgi.Yurtdisi = DegerAl(alanlar, "Yurtdışı Stajımı? (E / H)");
+            bilgi.Yurtdisi = YurtdisiTemizle(DegerAl(alanlar, "Yurtdışı Stajımı? (E / H)"));
 
             // 6.4 onay alanları işveren bilgileri docx te ayrı hücrelerde pdf de başlıkların arasında geliyor
             bilgi.OnayOkunamadi = alanlar.ContainsKey("ONAY OKUNAMADI");
@@ -65,6 +65,25 @@ namespace StajYonetimSistemi.Services
             bilgi.IsverenImza = imza.Trim();
 
             return bilgi; // doldurulmuş formu geri veriyoruz
+        }
+
+        // sağlık hücresinde şablonun açıklama yazısı da gelir (1-Genel Sağlık sigortası ... 1-☐ 2-☐ ...) bize sadece işaretlenen rakam lazım
+        // hiçbiri işaretli değilse boş döner (öğrenci kaydındaki Evet Hayır kullanılır) hücrede sadece Hayır ya da 6 gibi kısa değer varsa olduğu gibi bırakırız
+        private string SaglikTemizle(string yazi)
+        {
+            if (!System.Text.RegularExpressions.Regex.IsMatch(yazi, @"[1-6]\s*[-–]\s*[☐☒☑✔✓✅■xX]"))
+            {
+                return yazi.Trim(); // açıklama yazılı şablon değil olduğu gibi kalsın
+            }
+            var isaretli = System.Text.RegularExpressions.Regex.Match(yazi, @"([1-6])\s*[-–]\s*[☒☑✔✓✅■xX]");
+            return isaretli.Success ? isaretli.Groups[1].Value : "";
+        }
+
+        // yurtdışı hücresinde "(E İse Öğrenci Kendi İmkanlarıyla SGK Yaptırır) H" gibi parantez içi açıklama da gelir parantezi atıp E ya da H yi bırakıyoruz
+        private string YurtdisiTemizle(string yazi)
+        {
+            string temiz = System.Text.RegularExpressions.Regex.Replace(yazi, @"\([^)]*\)", "").Trim();
+            return temiz == "" ? yazi.Trim() : temiz;
         }
 
         private string DegerAl(Dictionary<string, string> alanlar, string baslik)

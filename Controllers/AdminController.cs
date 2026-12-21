@@ -262,6 +262,7 @@ namespace StajYonetimSistemi.Controllers
             }
 
             bilgi.AdSoyad = Isaretle("Ad soyad", bilgi.AdSoyad, ogrenci.FirstName + " " + ogrenci.LastName);
+            bilgi.Adi = Isaretle("Ad soyad", bilgi.Adi, ogrenci.FirstName + " " + ogrenci.LastName); // formda sadece Adı sütunu varsa da not görünsün
             bilgi.OgrenciNo = Isaretle("Öğrenci numarası", bilgi.OgrenciNo, ogrenci.StudentNumber);
             bilgi.Eposta = Isaretle("E-posta", bilgi.Eposta, ogrenci.Email);
             bilgi.TcKimlikNo = Isaretle("T.C. kimlik no", bilgi.TcKimlikNo, ogrenci.TcKimlikNo);
@@ -276,7 +277,13 @@ namespace StajYonetimSistemi.Controllers
         // belgede boş olmayan kişisel bilgileri forma gidecek bilginin üstüne yazar belgede boş olan alan kayıttaki değerle kalır
         private void BelgedekiKisiselBilgileriYaz(Ek17Bilgi bilgi, Ek16Bilgi ek16)
         {
-            if (ek16.AdSoyad.Trim() != "") bilgi.AdSoyad = ek16.AdSoyad.Trim();
+            if (ek16.AdSoyad.Trim() != "")
+            {
+                bilgi.AdSoyad = ek16.AdSoyad.Trim();
+                int bosluk = bilgi.AdSoyad.LastIndexOf(' '); // Ek-17 de ad ve soyad ayrı sütun son boşluktan bölüyoruz iki isimli öğrenciler için
+                bilgi.Adi = bosluk > 0 ? bilgi.AdSoyad.Substring(0, bosluk) : bilgi.AdSoyad;
+                bilgi.Soyadi = bosluk > 0 ? bilgi.AdSoyad.Substring(bosluk + 1) : "";
+            }
             if (ek16.OgrenciNo.Trim() != "") bilgi.OgrenciNo = ek16.OgrenciNo.Trim();
             if (ek16.TcNo.Trim() != "") bilgi.TcKimlikNo = ek16.TcNo.Trim();
             if (ek16.Uyruk.Trim() != "") bilgi.Uyruk = ek16.Uyruk.Trim();
