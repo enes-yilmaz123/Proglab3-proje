@@ -116,6 +116,19 @@ namespace StajYonetimSistemi.Services
         {
             string b = baslik.ToLower(new CultureInfo("tr-TR")); // türkçe kurallarıyla küçük harfe çevir
 
+            // belgeden gelen bilgiler önce bakılır çünkü başlıkları daha özel (örnek: işletme adresi yazısında adres de geçer)
+            if (b.Contains("işletme") || b.Contains("firma") || b.Contains("kurum") || b.Contains("iş yeri") || b.Contains("işyeri"))
+            {
+                return b.Contains("adres") ? bilgi.IsletmeAdresi : bilgi.IsletmeAdi;
+            }
+            if (b.Contains("başlangıç") || b.Contains("başlama") || b.Contains("başlayış")) return bilgi.StajBaslangic;
+            if (b.Contains("bitiş") || b.Contains("bitme")) return bilgi.StajBitis;
+            if (b.Contains("gün") && (b.Contains("sayı") || b.Contains("süre"))) return bilgi.StajGunSayisi;
+            if (b.Contains("öğretim") || b.Contains("dönem") || b.Contains("yarıyıl")) return bilgi.OgretimYili;
+            if (b.Contains("sağlık")) return bilgi.SaglikYardimi;
+            if (b.Contains("yurt dışı") || b.Contains("yurtdışı") || b.Contains("yurt dis")) return bilgi.Yurtdisi;
+
+            // öğrenci kaydından gelen bilgiler
             if (b.Contains("tc") || b.Contains("kimlik")) return bilgi.TcKimlikNo;
             if (b.Contains("öğrenci") && (b.Contains("no") || b.Contains("numara"))) return bilgi.OgrenciNo;
             if (b.Contains("telefon") || b.Contains("gsm") || b.Contains("cep")) return bilgi.Telefon;

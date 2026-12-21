@@ -151,7 +151,9 @@ namespace StajYonetimSistemi.Controllers
                     }
                     else
                     {
-                        var sonuc = await _formGonderici.Gonder(ogrenci.GoogleFormUrl, BilgiHazirla(ogrenci));
+                        var formBilgisi = BilgiHazirla(ogrenci); // önce öğrenci kaydındaki bilgiler
+                        BelgeBilgisiniEkle(formBilgisi, belge.StoredPath); // sonra yüklenen belgedeki staj bilgileri
+                        var sonuc = await _formGonderici.Gonder(ogrenci.GoogleFormUrl, formBilgisi);
                         if (sonuc.Gecerli)
                         {
                             TempData["Mesaj"] = "Belge tamamlandı ve bilgiler Google Form'a gönderildi";
@@ -212,25 +214,32 @@ namespace StajYonetimSistemi.Controllers
 
             var bilgi = BilgiHazirla(ogrenci); // öğrenci bilgilerini taşıyıcı sınıfa doldurur
 
-            // staj tarihleri gün sayısı işletme gibi bilgiler öğrenci kaydında yok yüklenen Ek-16 dosyasından yeniden okunur
-            var ek16 = _belgeOkuyucu.Oku(Path.Combine(_uploadsKlasoru, belge.StoredPath));
-            if (ek16 != null)
-            {
-                bilgi.OgretimYili = ek16.OgretimYili;
-                bilgi.StajBaslangic = TarihiNoktaliYaz(ek16.StajBaslangic);
-                bilgi.StajBitis = TarihiNoktaliYaz(ek16.StajBitis);
-                bilgi.StajGunSayisi = ek16.StajGunSayisi;
-                bilgi.Yurtdisi = ek16.Yurtdisi;
-                bilgi.IsletmeAdi = ek16.IsletmeAdi;
-                bilgi.IsletmeAdresi = ek16.IsletmeAdresi;
-                if (ek16.SaglikYardimi.Trim() != "")
-                {
-                    bilgi.SaglikYardimi = ek16.SaglikYardimi.Trim(); // Ek-17 şablonu Ek-16 da işaretlenen rakamı ister
-                }
-            }
+            BelgeBilgisiniEkle(bilgi, belge.StoredPath); // staj tarihleri işletme gibi bilgiler belgeden eklenir
 
             byte[] dosya = _ek17Uretici.Uret(new List<Ek17Bilgi> { bilgi }); // Excel dosyasını bayt dizisi olarak üretir
             return File(dosya, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Ek-17-" + ogrenci.StudentNumber + ".xlsx");
+        }
+
+        // öğrenci kaydında olmayan staj tarihleri gün sayısı işletme gibi bilgileri yüklenen Ek-16 dosyasından yeniden okuyup Ek17Bilgi ye ekler
+        // hem Ek-17 Excel i hem de Google Form gönderimi bunu kullanır böylece ikisinde de belgedeki bilgiler aynı olur
+        private void BelgeBilgisiniEkle(Ek17Bilgi bilgi, string kayitliDosya)
+        {
+            var ek16 = _belgeOkuyucu.Oku(Path.Combine(_uploadsKlasoru, kayitliDosya));
+            if (ek16 == null) // dosya okunamadıysa belge bilgileri boş kalır
+            {
+                return;
+            }
+            bilgi.OgretimYili = ek16.OgretimYili;
+            bilgi.StajBaslangic = TarihiNoktaliYaz(ek16.StajBaslangic);
+            bilgi.StajBitis = TarihiNoktaliYaz(ek16.StajBitis);
+            bilgi.StajGunSayisi = ek16.StajGunSayisi;
+            bilgi.Yurtdisi = ek16.Yurtdisi;
+            bilgi.IsletmeAdi = ek16.IsletmeAdi;
+            bilgi.IsletmeAdresi = ek16.IsletmeAdresi;
+            if (ek16.SaglikYardimi.Trim() != "")
+            {
+                bilgi.SaglikYardimi = ek16.SaglikYardimi.Trim(); // Ek-17 şablonu Ek-16 da işaretlenen rakamı ister
+            }
         }
 
         // belgedeki 01/02/2027 gibi tarihi 01.02.2027 yapar tarih okunamazsa olduğu gibi bırakır
