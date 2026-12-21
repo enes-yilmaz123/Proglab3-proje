@@ -16,6 +16,7 @@ namespace StajYonetimSistemi.Controllers
         private readonly BelgeBilgiOkuyucu _belgeOkuyucu; // kayıtlı Ek-16 dosyasından staj bilgilerini yeniden okuyan servis
         private readonly PasswordService _sifreci; // şifreyi hashleyen servis
         private readonly string _uploadsKlasoru; // yüklenen dosyaların durduğu klasör
+        private readonly BilgiKarsilastirici _karsilastirici = new BilgiKarsilastirici(); // belgedeki bilgiyle Bilgilerim sayfasındaki kaydı karşılaştırır
         private readonly GoogleFormGonderici _formGonderici; // bilgileri Google Form'a gönderen servis
         public AdminController(StajDbContext context, VeriSetiAktarici aktarici, Ek17Uretici ek17Uretici , PasswordService sifreci , IWebHostEnvironment ortam , GoogleFormGonderici formGonderici , BelgeBilgiOkuyucu belgeOkuyucu) // program cs deki kurallara göre controller oluşturulurken otomatik doldurulur
         {
@@ -151,16 +152,27 @@ namespace StajYonetimSistemi.Controllers
                     }
                     else
                     {
-                        var formBilgisi = BilgiHazirla(ogrenci); // önce öğrenci kaydındaki bilgiler
-                        BelgeBilgisiniEkle(formBilgisi, belge.StoredPath); // sonra yüklenen belgedeki staj bilgileri
+                        var formBilgisi = BilgiHazirla(ogrenci); // önce öğrenci kaydındaki bilgiler (belge okunamazsa bunlar gider)
+                        var ek16 = BelgeBilgisiniEkle(formBilgisi, belge.StoredPath); // staj tarihleri işletme gibi belge bilgileri
+                        string farkMesaji = "";
+                        if (ek16 != null)
+                        {
+                            BelgedekiKisiselBilgileriYaz(formBilgisi, ek16); // belgede yazan kişisel bilgiler kayıttakinin yerine geçer
+                            // belgedeki bilgi Bilgilerim sayfasındakinden farklıysa admin görsün Uyarı ile başlayanlar gerçek fark sayılmaz
+                            var farklar = _karsilastirici.Karsilastir(ek16, ogrenci).Where(f => !f.StartsWith("Uyarı")).ToList();
+                            if (farklar.Count > 0)
+                            {
+                                farkMesaji = " Uyarı: belgedeki bilgiler Bilgilerim sayfasındakinden farklı (forma belgedeki bilgiler gitti): " + string.Join("; ", farklar);
+                            }
+                        }
                         var sonuc = await _formGonderici.Gonder(ogrenci.GoogleFormUrl, formBilgisi);
                         if (sonuc.Gecerli)
                         {
-                            TempData["Mesaj"] = "Belge tamamlandı ve bilgiler Google Form'a gönderildi";
+                            TempData["Mesaj"] = "Belge tamamlandı ve belgedeki bilgiler Google Form'a gönderildi." + farkMesaji;
                         }
                         else
                         {
-                            TempData["Hata"] = "Belge tamamlandı ancak forma gönderilemedi: " + sonuc.Mesaj;
+                            TempData["Hata"] = "Belge tamamlandı ancak forma gönderilemedi: " + sonuc.Mesaj + farkMesaji;
                         }
                     }
                 }
@@ -222,12 +234,12 @@ namespace StajYonetimSistemi.Controllers
 
         // öğrenci kaydında olmayan staj tarihleri gün sayısı işletme gibi bilgileri yüklenen Ek-16 dosyasından yeniden okuyup Ek17Bilgi ye ekler
         // hem Ek-17 Excel i hem de Google Form gönderimi bunu kullanır böylece ikisinde de belgedeki bilgiler aynı olur
-        private void BelgeBilgisiniEkle(Ek17Bilgi bilgi, string kayitliDosya)
+        private Ek16Bilgi? BelgeBilgisiniEkle(Ek17Bilgi bilgi, string kayitliDosya)
         {
             var ek16 = _belgeOkuyucu.Oku(Path.Combine(_uploadsKlasoru, kayitliDosya));
             if (ek16 == null) // dosya okunamadıysa belge bilgileri boş kalır
             {
-                return;
+                return null;
             }
             bilgi.OgretimYili = ek16.OgretimYili;
             bilgi.StajBaslangic = TarihiNoktaliYaz(ek16.StajBaslangic);
@@ -240,6 +252,21 @@ namespace StajYonetimSistemi.Controllers
             {
                 bilgi.SaglikYardimi = ek16.SaglikYardimi.Trim(); // Ek-17 şablonu Ek-16 da işaretlenen rakamı ister
             }
+            return ek16; // çağıran belgedeki bilgilerle başka işler de yapabilsin
+        }
+
+        // belgede boş olmayan kişisel bilgileri forma gidecek bilginin üstüne yazar belgede boş olan alan kayıttaki değerle kalır
+        private void BelgedekiKisiselBilgileriYaz(Ek17Bilgi bilgi, Ek16Bilgi ek16)
+        {
+            if (ek16.AdSoyad.Trim() != "") bilgi.AdSoyad = ek16.AdSoyad.Trim();
+            if (ek16.OgrenciNo.Trim() != "") bilgi.OgrenciNo = ek16.OgrenciNo.Trim();
+            if (ek16.TcNo.Trim() != "") bilgi.TcKimlikNo = ek16.TcNo.Trim();
+            if (ek16.Uyruk.Trim() != "") bilgi.Uyruk = ek16.Uyruk.Trim();
+            if (ek16.DogumTarihi.Trim() != "") bilgi.DogumTarihi = TarihiNoktaliYaz(ek16.DogumTarihi);
+            if (ek16.Adres.Trim() != "") bilgi.Adres = ek16.Adres.Trim();
+            if (ek16.Bolum.Trim() != "") bilgi.Bolum = ek16.Bolum.Trim();
+            if (ek16.Telefon.Trim() != "") bilgi.Telefon = ek16.Telefon.Trim();
+            if (ek16.Eposta.Trim() != "") bilgi.Eposta = ek16.Eposta.Trim();
         }
 
         // belgedeki 01/02/2027 gibi tarihi 01.02.2027 yapar tarih okunamazsa olduğu gibi bırakır
