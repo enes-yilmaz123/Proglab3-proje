@@ -34,8 +34,9 @@ namespace StajYonetimSistemi.Services
             "Sadece şu anahtarlarla tek bir JSON nesnesi döndür, başka hiçbir yazı ekleme: " +
             "{\"adSoyad\":\"\",\"tcNo\":\"\",\"uyruk\":\"\",\"ogrenciNo\":\"\",\"dogumTarihi\":\"gg/aa/yyyy\",\"ogretimYili\":\"\"," +
             "\"telefon\":\"\",\"eposta\":\"\",\"adres\":\"\",\"stajBaslangic\":\"gg/aa/yyyy\",\"stajBitis\":\"gg/aa/yyyy\"," +
-            "\"stajGunSayisi\":\"\",\"muhendisSayisi\":\"\"}. " +
-            "adres öğrencinin ikametgâh adresidir (staj yapılan yerin adresi değil). Rakamları dikkatli oku.";
+            "\"stajGunSayisi\":\"\",\"muhendisSayisi\":\"\",\"bolum\":\"\",\"saglikYardimi\":\"\",\"yurtdisi\":\"\",\"isletmeAdi\":\"\",\"isletmeAdresi\":\"\"}. " +
+            "adres öğrencinin ikametgâh adresidir (staj yapılan yerin adresi değil). " +
+            "isletmeAdi ve isletmeAdresi staj yapılan yerin adı ve adresidir (Adres Bilgisi). saglikYardimi işaretlenmiş tek rakamdır (1-6), işaretli kutu yoksa boş bırak. yurtdisi sadece E ya da H olmalı. Rakamları dikkatli oku.";
 
         public override Dictionary<string, string> Oku(string dosyaYolu)
         {
@@ -115,6 +116,11 @@ namespace StajYonetimSistemi.Services
                 ["Staj Bitiş Tarihi"] = Tarih(Al(a, "stajBitis")),
                 ["Staj Gün Sayısı"] = Al(a, "stajGunSayisi"),
                 ["Mühendis Sayısı"] = Al(a, "muhendisSayisi"),
+                ["BÖLÜMÜ"] = Al(a, "bolum"),
+                ["SAĞLIK YARDIM STATÜSÜ"] = Al(a, "saglikYardimi"),
+                ["Yurtdışı Stajımı? (E / H)"] = Al(a, "yurtdisi"),
+                ["Adı"] = Al(a, "isletmeAdi"), // Ek16Ayiklayici işletme adını bu başlıkla arar
+                ["Adres Bilgisi"] = Al(a, "isletmeAdresi"),
             };
 
             // hiçbir şey okunamadıysa bu Ek-16 değil demektir

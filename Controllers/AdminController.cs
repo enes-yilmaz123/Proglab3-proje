@@ -222,7 +222,11 @@ namespace StajYonetimSistemi.Controllers
 
             var bilgi = BilgiHazirla(ogrenci); // öğrenci bilgilerini taşıyıcı sınıfa doldurur
 
-            BelgeBilgisiniEkle(bilgi, belge.StoredPath); // staj tarihleri işletme gibi bilgiler belgeden eklenir
+            var ek16 = BelgeBilgisiniEkle(bilgi, belge.StoredPath); // staj tarihleri işletme gibi bilgiler belgeden eklenir
+            if (ek16 != null)
+            {
+                BelgedekiKisiselBilgileriYaz(bilgi, ek16); // ad soyad TC doğum tarihi gibi kişisel bilgiler de belgedeki gibi yazılır
+            }
 
             byte[] dosya = _ek17Uretici.Uret(new List<Ek17Bilgi> { bilgi }); // Excel dosyasını bayt dizisi olarak üretir
             return File(dosya, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Ek-17-" + ogrenci.StudentNumber + ".xlsx");

@@ -25,7 +25,9 @@ namespace StajYonetimSistemi.Services
             }
             else if (uzanti == ".jpg" || uzanti == ".jpeg" || uzanti == ".png")
             {
-                okuyucu = new OcrOkuyucu();
+                // yüklerken de olduğu gibi resimde önce HTR denenir (el yazısı için) anahtar yoksa OCR kullanılır
+                okuyucu = HtrOkuyucu.Kullanilabilir ? new HtrOkuyucu() : new OcrOkuyucu();
+                Console.WriteLine(okuyucu is HtrOkuyucu ? "Tamamlandı: belge HTR ile okunuyor" : "Tamamlandı: HTR kapalı (GEMINI_API_KEY bu pencerede yok), OCR kullanılıyor");
             }
             else
             {
@@ -39,15 +41,23 @@ namespace StajYonetimSistemi.Services
                 {
                     alanlar = okuyucu.Oku(dosyaYolu);
                 }
+                catch (Exception hata) when (okuyucu is HtrOkuyucu)
+                {
+                    Console.WriteLine("Tamamlandı: HTR başarısız oldu, OCR a dönülüyor: " + hata.Message);
+                    alanlar = new OcrOkuyucu().Oku(dosyaYolu); // HTR çalışmadıysa (internet yok, anahtar hatalı) OCR a dönüyoruz
+                }
                 catch (InvalidOperationException) when (uzanti == ".pdf")
                 {
                     // pdf in içinde yazı yoksa taranmış resim olabilir OCR ile deniyoruz
                     alanlar = new OcrOkuyucu().Oku(dosyaYolu);
                 }
-                return ayiklayici.Ayikla(alanlar);
+                var sonuc = ayiklayici.Ayikla(alanlar);
+                Console.WriteLine("Tamamlandı: belgeden okunan ad=[" + sonuc.AdSoyad + "] tc=[" + sonuc.TcNo + "] dogum=[" + sonuc.DogumTarihi + "]");
+                return sonuc;
             }
-            catch (Exception)
+            catch (Exception hata)
             {
+                Console.WriteLine("Tamamlandı: belge okunamadı, Bilgilerim'deki bilgiler kullanılacak: " + hata.GetType().Name + ": " + hata.Message);
                 return null; // bozuk dosya Ek-17 üretimini durdurmasın
             }
         }
